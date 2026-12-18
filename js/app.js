@@ -455,6 +455,99 @@
     if (!S.seenTour) setTimeout(() => { if ($('#go-tour')) startTour(); }, 900);
   }
 
+  /* ==================== Управление голосом ==================== */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const V_FILE = { 'а': 'a', 'a': 'a', 'б': 'b', 'бэ': 'b', 'b': 'b', 'би': 'b', 'ц': 'c', 'цэ': 'c', 'с': 'c', 'си': 'c', 'c': 'c', 'д': 'd', 'дэ': 'd', 'ди': 'd', 'd': 'd',
+    'е': 'e', 'э': 'e', 'и': 'e', 'e': 'e', 'ф': 'f', 'эф': 'f', 'f': 'f', 'г': 'g', 'гэ': 'g', 'же': 'g', 'жэ': 'g', 'g': 'g', 'х': 'h', 'ха': 'h', 'аш': 'h', 'h': 'h' };
+  const V_NUM = { 'один': '1', 'раз': '1', 'два': '2', 'три': '3', 'четыре': '4', 'пять': '5', 'шесть': '6', 'семь': '7', 'восемь': '8' };
+  const V_PIECE = [[/^(кон|лошад)/, 'n'], [/^слон/, 'b'], [/^ладь|^туры?$/, 'r'], [/^(ферз|королев)/, 'q'], [/^корол[ья]/, 'k'], [/^пешк/, 'p']];
+  const V_CMD = [
+    [/подсказ|помоги|хинт/, ['#b-hint', '#g-hint', '#q-hint', '#mu-hint', '#eg-hint', '#fm-show'], 'Подсказка!'],
+    [/заново|сначала|перезапус/, ['#b-reset', '#eg-reset'], 'Начинаем заново'],
+    [/вернуть|верни|отмен|назад ход/, ['#g-undo', '#c-undo'], 'Возвращаю ход'],
+    [/дальше|следующ|продолж/, ['#b-next', '#q-next', '#mu-next', '#op-next', '#t-next'], 'Дальше!'],
+    [/пропуст/, ['#q-skip', '#mu-skip', '#bz-skip'], 'Пропускаю']
+  ];
+  function voiceParse(text, ch) {
+    let t = ' ' + text.toLowerCase().replace(/ё/g, 'е').replace(/[-–—,.!?]/g, ' ') + ' ';
+    // команды
+    for (const [re, sels, msg] of V_CMD) if (re.test(t)) { const el = sels.map(x => $(x)).find(b => b && !b.classList.contains('hidden') && b.offsetParent !== null); if (el) return { cmd: el, msg }; }
+    // рокировка
+    if (/рокиров/.test(t)) {
+      const long = /длинн|больш|ферзев/.test(t);
+      const m = ch.moves().find(x => x.piece.toLowerCase() === 'k' && Math.abs((x.to & 7) - (x.from & 7)) === 2 && ((x.to & 7) < (x.from & 7)) === long);
+      return m ? { move: m } : { err: 'Рокировка сейчас невозможна.' };
+    }
+    let piece = null, promo = null;
+    const toks = t.trim().split(/\s+/);
+    let flat = '';
+    for (let i = 0; i < toks.length; i++) {
+      const w = toks[i];
+      const pc = V_PIECE.find(([re]) => re.test(w));
+      if (pc) { if (/^(в|на)$/.test(toks[i - 1] || '') || /превращ/.test(t) && flat.match(/[a-h][1-8]/g)) promo = pc[1]; else if (!piece) piece = pc[1]; continue; }
+      if (V_NUM[w]) { flat += V_NUM[w]; continue; }
+      if (V_FILE[w] !== undefined) { flat += V_FILE[w]; continue; }
+      const m = w.match(/^([a-hабцсдеэфгх])([1-8])$/);
+      if (m) { flat += (V_FILE[m[1]] || m[1]) + m[2]; continue; }
+      if (/^[1-8]$/.test(w)) { flat += w; continue; }
+      const m2 = w.match(/^([a-hабцсдеэфгх])([1-8])([a-hабцсдеэфгх])([1-8])$/);
+      if (m2) { flat += (V_FILE[m2[1]] || m2[1]) + m2[2] + (V_FILE[m2[3]] || m2[3]) + m2[4]; continue; }
+      flat += ' ';
+    }
+    const sq = (flat.replace(/\s+/g, '').match(/[a-h][1-8]/g) || []).map(Chess.sqIndex);
+    if (!sq.length) return null;
+    const legal = ch.moves();
+    let cands;
+    if (sq.length >= 2) cands = legal.filter(m => m.from === sq[0] && m.to === sq[1]);
+    else cands = legal.filter(m => m.to === sq[0] && (!piece || m.piece.toLowerCase() === piece));
+    if (cands.length > 1 && cands.every(m => m.promo)) cands = cands.filter(m => m.promo === (promo || 'q'));
+    if (cands.length > 1 && !piece) { const pw = cands.filter(m => m.piece.toLowerCase() === 'p'); if (pw.length === 1) cands = pw; }
+    if (cands.length === 1) return { move: cands[0] };
+    if (cands.length > 1) return { err: 'Туда могут пойти несколько фигур. Скажи, например: «конь ' + Chess.sqName(sq[0]) + '» или «откуда — куда».' };
+    return { err: 'Такого хода нет: ' + sq.map(Chess.sqName).join(' – ') + '.' };
+  }
+  let recog = null;
+  function voiceListen(btn) {
+    if (recog) { try { recog.abort(); } catch (e) { } recog = null; btn.classList.remove('on'); return; }
+    const r = new SR(); recog = r;
+    r.lang = 'ru-RU'; r.interimResults = false; r.maxAlternatives = 5;
+    btn.classList.add('on'); toast('🎤 Говори ход: «е2 е4», «конь эф три», «подсказка»');
+    r.onresult = (e) => {
+      const alts = [...e.results[0]].map(a => a.transcript);
+      const bv = window.__bv, ch = bv && bv.chess;
+      if (!ch || !document.body.contains(bv.el)) return;
+      let res = null, heard = alts[0];
+      for (const a of alts) { const x = voiceParse(a, ch); if (x && (x.move || x.cmd)) { res = x; heard = a; break; } if (x && !res) res = x; }
+      if (!res) { toast('🎤 Не понял: «' + esc(alts[0] || '') + '»'); sound('bad'); return; }
+      if (res.cmd) { toast('🎤 ' + res.msg); res.cmd.click(); return; }
+      if (res.err) { toast('🎤 «' + esc(heard) + '» — ' + res.err); sound('bad'); return; }
+      const m = res.move;
+      if (bv.busy || !bv.canMove(m.from) || !bv.opts.interactive) { toast('🎤 Сейчас не твой ход'); return; }
+      toast('🎤 ' + ruSan(ch.san(m)));
+      bv.selected = null;
+      if (m.promo && bv.onUserMove) bv.onUserMove(m.from, m.to, m.promo); else bv._tryMove(m.from, m.to);
+    };
+    r.onerror = (e) => { if (e.error === 'not-allowed') toast('🎤 Разреши доступ к микрофону в браузере'); else if (e.error === 'no-speech') toast('🎤 Ничего не услышал'); else if (e.error === 'network') toast('🎤 Для голоса нужен интернет'); };
+    r.onend = () => { btn.classList.remove('on'); if (recog === r) recog = null; };
+    try { r.start(); } catch (e) { btn.classList.remove('on'); recog = null; }
+  }
+  function addVoiceMic() {
+    if (!SR) return;
+    const col = app.querySelector('.board-col'); if (!col) return;
+    const b = document.createElement('button');
+    b.className = 'voice-mic'; b.title = 'Ход голосом'; b.innerHTML = '🎤';
+    b.onclick = () => voiceListen(b);
+    const help = document.createElement('button'); help.className = 'voice-help'; help.textContent = '?';
+    help.onclick = () => modal(`<div class="op-big">🎤</div><h2>Управление голосом</h2><div class="voice-list">
+      <p>Нажми 🎤 и скажи:</p>
+      <p><b>«е2 е4»</b> — откуда и куда</p><p><b>«конь эф три»</b> или <b>«слон б5»</b> — фигура и поле</p>
+      <p><b>«е4»</b> — если туда может пойти только одна фигура</p><p><b>«рокировка»</b>, <b>«длинная рокировка»</b></p>
+      <p><b>«е8 в ферзя»</b> — превращение пешки</p>
+      <p><b>«подсказка»</b>, <b>«заново»</b>, <b>«вернуть ход»</b>, <b>«дальше»</b>, <b>«пропустить»</b></p>
+      <p class="muted">Нужен интернет и разрешение на микрофон. Лучше всего работает в Chrome.</p></div>`);
+    col.appendChild(b); col.appendChild(help);
+  }
+
   /* ==================== Экскурсия для новичков ==================== */
   const TOUR = [
     { sel: null, who: 'hikari', text: 'Привет, {name}! Я Хикари, разведчица Стены. Давай я быстро покажу, что тут есть. Это займёт минуту!' },
@@ -652,6 +745,7 @@
       </div>`);
     const bv = new BoardView($('#bv'));
     window.__bv = bv;
+    addVoiceMic();
     return bv;
   }
   function say(html, mood) {
@@ -2307,5 +2401,5 @@
   apply3d();
   petals();
   showHome();
-  window.__skyboard = { startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
+  window.__skyboard = { voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
 })();
