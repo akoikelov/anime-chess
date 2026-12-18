@@ -719,7 +719,7 @@ body.pieces-stone .piece.crumble { animation: crumble .5s ease-in forwards; }
 
 /* ===== Экскурсия для новичков ===== */
 .tour-btn { margin-top: 10px; }
-.tour { position: fixed; inset: 0; z-index: 120; }
+.gtour { position: fixed; inset: 0; z-index: 120; }
 .tour-hole { position: fixed; border-radius: 18px; box-shadow: 0 0 0 9999px #0d0620cc, 0 0 0 3px #ffd36e, 0 0 30px 6px #ffd36e88; transition: all .35s cubic-bezier(.3, 1.2, .5, 1); cursor: pointer; animation: holePulse 1.6s ease-in-out infinite; }
 .tour-hole.none { left: 50%; top: 50%; width: 0; height: 0; }
 @keyframes holePulse { 50% { box-shadow: 0 0 0 9999px #0d0620cc, 0 0 0 4px #ffd36e, 0 0 44px 12px #ffd36eaa; } }

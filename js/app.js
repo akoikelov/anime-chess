@@ -569,12 +569,12 @@
   ];
   function startTour(i) {
     i = i || 0;
-    const old = document.querySelector('.tour'); if (old) old.remove();
+    const old = document.querySelector('.gtour'); if (old) old.remove();
     if (i >= TOUR.length) { endTour(true); return; }
     const st = TOUR[i];
     const el = st.sel ? $(st.sel) : null;
     if (st.sel && !el) return startTour(i + 1);
-    const T = document.createElement('div'); T.className = 'tour';
+    const T = document.createElement('div'); T.className = 'gtour';
     T.innerHTML = `<div class="tour-hole ${el ? '' : 'none'}"></div>
       <div class="tour-card" style="--c:${CHARACTERS[st.who].color}">
         <div class="tour-ava">${Avatar.render(st.who, { size: 72 })}</div>
@@ -607,14 +607,14 @@
     hole.onclick = () => startTour(i + 1);
   }
   function endTour(done) {
-    const t = document.querySelector('.tour'); if (t) t.remove();
+    const t = document.querySelector('.gtour'); if (t) t.remove();
     const first = !S.seenTour;
     S.seenTour = 1; save();
     if (done && first) { addXP(20, 'экскурсия'); addCoins(30); confetti(); unlock('tour'); }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  addEventListener('resize', () => { const t = document.querySelector('.tour'); if (t && t._place) t._place(); });
-  addEventListener('scroll', () => { const t = document.querySelector('.tour'); if (t && t._place) t._place(); }, { passive: true });
+  addEventListener('resize', () => { const t = document.querySelector('.gtour'); if (t && t._place) t._place(); });
+  addEventListener('scroll', () => { const t = document.querySelector('.gtour'); if (t && t._place) t._place(); }, { passive: true });
 
   function askName() {
     app.innerHTML = `<div class="name-screen">
