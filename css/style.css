@@ -906,3 +906,13 @@ body.real3d .main:has(.stage) { max-width: 1800px; }
 body.real3d .board-wrap { aspect-ratio: 3 / 2; width: min(100%, calc((100vh - 200px) * 1.5)); justify-self: center; }
 body.real3d .stage { grid-template-columns: minmax(300px, 1fr) minmax(260px, 380px); }
 @media (max-width: 900px) { body.real3d .stage { grid-template-columns: 1fr; } body.real3d .board-wrap { width: calc(100% + 24px); margin: 0 -12px; aspect-ratio: 1 / 1; } }
+
+/* ---------- регулятор камеры 3D ---------- */
+.cam3d { position: absolute; top: 10px; right: 10px; z-index: 8; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.cam3d-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid #ffffff44; background: #1b1035cc; color: #fff; font-size: 20px; cursor: pointer; backdrop-filter: blur(6px); box-shadow: 0 4px 14px #0006; }
+.cam3d-btn:hover { background: #3a1d5ccc; }
+.cam3d-box { display: none; background: #1b1035e6; border: 1px solid #ffffff33; border-radius: 16px; padding: 12px 14px; min-width: 210px; backdrop-filter: blur(8px); box-shadow: 0 10px 30px #0008; }
+.cam3d.open .cam3d-box { display: grid; gap: 10px; }
+.cam3d label { display: grid; gap: 4px; color: #fff; font-size: 14px; font-weight: 700; }
+.cam3d input[type=range] { width: 100%; accent-color: #ff9ed2; }
+.cam3d-reset { margin-top: 2px; padding: 7px 10px; border-radius: 10px; border: 1px solid #ffffff44; background: #ffffff1a; color: #fff; font-weight: 700; cursor: pointer; }

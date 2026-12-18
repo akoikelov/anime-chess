@@ -412,15 +412,36 @@
     boardGroup.children.forEach(m => { if (m.userData.sq !== undefined) { const p = sqPos(m.userData.sq); m.position.x = p.x; m.position.z = p.z; } });
   }
 
+  /* ---------- регулятор камеры ---------- */
+  const CAM_DEF = { up: .8, yaw: .25, zoom: 1 };
+  const CAM = Object.assign({}, CAM_DEF);
+  try { Object.assign(CAM, JSON.parse(localStorage.getItem('skyboard-cam3d') || '{}')); } catch (e) { }
+  let camUI = null;
+  function camPanel() {
+    if (camUI) return camUI;
+    const d = document.createElement('div'); d.className = 'cam3d';
+    d.innerHTML = '<button class="cam3d-btn" title="Камера">🎥</button><div class="cam3d-box">'
+      + '<label><span>Высота</span><input type="range" data-k="up" min="0.4" max="0.99" step="0.01"></label>'
+      + '<label><span>Поворот</span><input type="range" data-k="yaw" min="-1.57" max="1.57" step="0.01"></label>'
+      + '<label><span>Масштаб</span><input type="range" data-k="zoom" min="0.75" max="1.45" step="0.01"></label>'
+      + '<button class="cam3d-reset">Сбросить</button></div>';
+    const fill = () => d.querySelectorAll('input').forEach(i => { i.value = CAM[i.dataset.k]; });
+    const save = () => { try { localStorage.setItem('skyboard-cam3d', JSON.stringify(CAM)); } catch (e) { } };
+    ['pointerdown', 'click', 'touchstart'].forEach(ev => d.addEventListener(ev, e => e.stopPropagation()));
+    d.querySelector('.cam3d-btn').onclick = () => { d.classList.toggle('open'); fill(); };
+    d.querySelectorAll('input').forEach(i => i.oninput = () => { CAM[i.dataset.k] = +i.value; save(); });
+    d.querySelector('.cam3d-reset').onclick = () => { Object.assign(CAM, CAM_DEF); fill(); save(); };
+    fill(); camUI = d; return d;
+  }
+
   function resize() {
     if (!bvRef) return;
     const c = R.domElement, w = c.clientWidth || 300, h = c.clientHeight || 300;
     if (c.width !== Math.round(w * R.getPixelRatio()) || c.height !== Math.round(h * R.getPixelRatio())) R.setSize(w, h, false);
     camera.aspect = w / h;
-    // камера: доска целиком влезает по ширине
-    // камера высоко и сбоку под углом — видно всю доску
-    const dist = Math.max(15, 15 / camera.aspect), up = .8;
-    camera.position.set(dist * .15, dist * up, Math.sqrt(1 - up * up - .0225) * dist + .6);
+    // камера: высота, поворот и приближение — с регулятора 🎥
+    const dist = Math.max(15, 15 / camera.aspect) / CAM.zoom, up = CAM.up, hr = Math.sqrt(1 - up * up) * dist;
+    camera.position.set(Math.sin(CAM.yaw) * hr, dist * up, Math.cos(CAM.yaw) * hr + .6);
     camera.lookAt(0, 0, .3);
     camera.updateProjectionMatrix();
   }
@@ -442,7 +463,7 @@
     if (!R) init();
     const reorient = orient !== (bv.opts.orientation || 'w');
     if (bvRef !== bv || R.domElement.parentNode !== bv.el) {
-      bvRef = bv; bv.el.appendChild(R.domElement); pieces.forEach(g => piecesGroup.remove(g)); pieces = new Map(); intro = 1;
+      bvRef = bv; bv.el.appendChild(R.domElement); bv.el.appendChild(camPanel()); pieces.forEach(g => piecesGroup.remove(g)); pieces = new Map(); intro = 1;
     }
     if (reorient) { orient = bv.opts.orientation || 'w'; layoutSquares(); pieces.forEach((g, sq) => place(g, sq)); }
     else if (!boardGroup.userData.laid) { layoutSquares(); boardGroup.userData.laid = 1; }
@@ -712,6 +733,7 @@
     Board3D.on = !!on;
     document.body.classList.toggle('real3d', Board3D.on);
     if (!Board3D.on && R && R.domElement.parentNode) R.domElement.parentNode.removeChild(R.domElement);
+    if (!Board3D.on && camUI && camUI.parentNode) camUI.parentNode.removeChild(camUI);
     if (!Board3D.on) { bvRef = null; }
     if (Board3D.on && global.__bv && global.__bv.chess) global.__bv.render();
   };
