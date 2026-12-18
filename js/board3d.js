@@ -6,9 +6,10 @@
   if (!T) return;
 
   /* ---------- общие материалы ---------- */
+  // «Манас»: белые — Манас и его дружина (белый войлок, красный, синий, золото); чёрные — враги из эпоса
   const PAL = {
-    w: { main: 0xece2dc, accent: 0xf4a7c0, gold: 0xd9a94a, hair: 0xf1e6d2, qhair: 0xf6b6cf, fur: 0xfbf7f2, mane: 0xe6c6ee, eye: 0x5b3b8c, glow: 0xffc76b, mask: 0xffffff },
-    b: { main: 0x1d1330, accent: 0x8e6bd6, gold: 0xd4a640, hair: 0x1e1830, qhair: 0xb9a3e8, fur: 0x2c2238, mane: 0x8e6bd6, eye: 0xb07bff, glow: 0xb48cff, mask: 0xf3eef8 }
+    w: { main: 0xf3ecdf, red: 0xc8323c, blue: 0x2f6fb8, gold: 0xd9a94a, hair: 0x2a1a12, horse: 0xf7f4ee, mane: 0xe9e2d6, eye: 0x3a2416, glow: 0xffc76b, metal: 0xdedad2, baseCol: 0xe6dccb },
+    b: { main: 0x15111c, red: 0x7a1424, blue: 0x2a1f4a, gold: 0xb98a3a, hair: 0x0e0a0c, horse: 0x1a1418, mane: 0x070506, eye: 0xff3a2a, glow: 0xff6a3a, metal: 0x2a2632, baseCol: 0x141018 }
   };
   const SKIN = 0xf8dfcf;
   const mats = {};
@@ -30,7 +31,7 @@
 
   /* ---------- части фигурок ---------- */
   function base(g, P) {
-    g.add(mesh(G('base', () => lathe([[0, 0], [.38, 0], [.4, .04], [.38, .09], [.33, .11], [.3, .14], [0, .14]], 36)), M(P.main === 0xece2dc ? 0xe2d6cf : 0x221733)));
+    g.add(mesh(G('base', () => lathe([[0, 0], [.38, 0], [.4, .04], [.38, .09], [.33, .11], [.3, .14], [0, .14]], 36)), M(P.baseCol)));
     const ring = mesh(G('ring', () => new T.TorusGeometry(.385, .025, 8, 40)), GOLD(P.gold), 0, .06, 0); ring.rotation.x = Math.PI / 2; g.add(ring);
   }
   function eyes(g, P, y, z, r, opt) {
@@ -78,115 +79,161 @@
 
   /* ---------- фигурки ---------- */
   const BUILD = {
-    // пешка — котик (у тёмных — в белой маске)
+    // пешка: чоро в ак-калпаке с копьём / калмак-жоокер в железном шлеме
     p(P, t) {
       const g = new T.Group(); base(g, P);
-      g.add(mesh(G('pbody', () => lathe([[0, .12], [.27, .12], [.26, .22], [.2, .38], [.14, .5], [0, .52]])), M(P.main)));
-      const bow = mesh(G('bow', () => new T.TorusGeometry(.12, .03, 8, 20)), M(P.accent), 0, .5, 0); bow.rotation.x = Math.PI / 2; g.add(bow);
-      g.add(mesh(G('bell', () => new T.SphereGeometry(.045, 12, 10)), GOLD(P.gold), 0, .46, .12));
-      const hd = head(g, P, .68, .19, null, { skin: t === 'w' ? P.fur : P.mask, eyes: t === 'w' ? { closed: true } : { angry: true, color: 0x6a3fd0, glow: true } });
-      hd.scale.x *= 1.15;
-      for (const s of [-1, 1]) {
-        const e = mesh(G('ear', () => new T.ConeGeometry(.075, .16, 12)), M(t === 'w' ? P.fur : P.mask), s * .12, .85, 0); e.rotation.z = -s * .35; g.add(e);
-        const ei = mesh(G('eari', () => new T.ConeGeometry(.045, .1, 10)), M(t === 'w' ? 0xffb3c8 : 0x8e6bd6), s * .118, .845, .03); ei.rotation.z = -s * .35; g.add(ei);
+      g.add(mesh(G('chap', () => lathe([[0, .12], [.26, .12], [.25, .2], [.19, .38], [.15, .5], [0, .52]])), M(P.main)));
+      const belt = mesh(G('pbelt', () => new T.TorusGeometry(.18, .022, 8, 24)), M(P.red), 0, .36, 0); belt.rotation.x = Math.PI / 2; g.add(belt);
+      g.add(mesh(G('buck', () => new T.BoxGeometry(.06, .05, .02)), GOLD(P.gold), 0, .36, .185));
+      head(g, P, .66, .17, P.hair, { eyes: t === 'w' ? { color: P.eye } : { angry: true, color: P.eye, glow: true } });
+      if (t === 'w') {
+        // ак-калпак: белый, с чёрным отворотом
+        const k = mesh(G('kalp', () => lathe([[0, 0], [.175, 0], [.15, .1], [.1, .19], [.04, .24], [0, .25]], 20)), M(0xfbf8f2, { roughness: .8 }), 0, .76, -.01); g.add(k);
+        const brim = mesh(G('kbrim', () => new T.TorusGeometry(.172, .026, 8, 28)), M(0x1f1a1a, { roughness: .6 }), 0, .77, -.01); brim.rotation.x = Math.PI / 2; g.add(brim);
+        g.add(mesh(G('ktas', () => new T.SphereGeometry(.025, 8, 6)), M(P.red), 0, 1.01, -.01));
+      } else {
+        const hel = mesh(G('phel', () => new T.ConeGeometry(.2, .3, 16)), M(P.metal, { metalness: .6, roughness: .35 }), 0, .86, 0); g.add(hel);
+        const rim = mesh(G('prim', () => new T.TorusGeometry(.19, .025, 8, 24)), GOLD(P.gold), 0, .73, 0); rim.rotation.x = Math.PI / 2; g.add(rim);
+        g.add(mesh(G('ptuft', () => new T.ConeGeometry(.04, .14, 8)), M(P.red), 0, 1.06, 0));
       }
-      g.add(mesh(G('nose', () => new T.SphereGeometry(.02, 8, 6)), M(0xff8fb0), 0, .64, .185));
-      if (t === 'b') for (const s of [-1, 1]) { const m = mesh(G('mk', () => new T.BoxGeometry(.012, .07, .01)), M(0x8e6bd6), s * .1, .73, .17); m.rotation.z = s * .6; g.add(m); }
+      // копьё
+      g.add(mesh(G('spear', () => new T.CylinderGeometry(.014, .014, 1.0, 6)), M(0x6b4a2b), .24, .6, .06));
+      g.add(mesh(G('spt', () => new T.ConeGeometry(.035, .14, 8)), M(P.metal, { metalness: .8, roughness: .25 }), .24, 1.17, .06));
+      g.add(mesh(G('spf', () => new T.SphereGeometry(.03, 8, 6)), M(P.red), .24, 1.08, .06));
       return g;
     },
-    // конь — волк
+    // конь: Ак-Кула (белый конь под красным чепраком) / Алгара (вороной)
     n(P, t) {
       const g = new T.Group(); base(g, P);
-      const body = mesh(G('nbody', () => new T.SphereGeometry(1, 24, 18)), M(P.fur), 0, .42, -.04); body.scale.set(.27, .34, .25); g.add(body);
-      const chest = mesh(G('sph', () => new T.SphereGeometry(1, 28, 20)), M(t === 'w' ? 0xffffff : 0x52425f), 0, .5, .1); chest.scale.set(.18, .22, .14); g.add(chest);
-      const H = new T.Group(); H.position.set(0, .86, .04); H.rotation.y = .5; g.add(H);
-      const hs = mesh(G('sph', () => new T.SphereGeometry(1, 28, 20)), M(P.fur), 0, 0, 0); hs.scale.set(.19, .18, .2); H.add(hs);
-      const sn = mesh(G('snout', () => new T.ConeGeometry(.1, .28, 16)), M(P.fur), 0, -.04, .2); sn.rotation.x = Math.PI / 2; H.add(sn);
-      H.add(mesh(G('nn', () => new T.SphereGeometry(.03, 10, 8)), M(0x2a1a2a), 0, -.03, .34));
+      const coat = M(P.horse, { roughness: .45 });
+      const body = mesh(G('hbody', () => new T.CapsuleGeometry(.17, .2, 8, 16)), coat, 0, .33, -.02); body.rotation.x = Math.PI / 2; g.add(body);
+      const cloth = mesh(G('hcloth', () => new T.CylinderGeometry(.19, .19, .2, 20, 1, true, -Math.PI / 2, Math.PI)), M(P.red, { side: T.DoubleSide }), 0, .38, -.02); cloth.rotation.z = Math.PI / 2; cloth.rotation.y = Math.PI / 2; g.add(cloth);
+      const neck = mesh(G('hneck', () => new T.CylinderGeometry(.1, .15, .42, 16)), coat, 0, .62, .12); neck.rotation.x = .45; g.add(neck);
+      const H = new T.Group(); H.position.set(0, .86, .2); H.rotation.x = .9; g.add(H);
+      const hd = mesh(G('hhead', () => new T.CapsuleGeometry(.095, .2, 8, 16)), coat); H.add(hd);
+      const muz = mesh(G('hmuz', () => new T.SphereGeometry(.1, 16, 12)), M(t === 'w' ? 0xe8ddd2 : 0x2a2028), 0, -.15, .01); muz.scale.set(.95, .8, 1); H.add(muz);
       for (const s of [-1, 1]) {
-        const e = mesh(G('wear', () => new T.ConeGeometry(.06, .2, 10)), M(P.fur), s * .1, .17, -.02); e.rotation.z = -s * .25; H.add(e);
-        const ey = mesh(G('sph', () => new T.SphereGeometry(1, 28, 20)), M(t === 'w' ? 0xd99a2b : 0xb07bff, { emissive: t === 'w' ? 0x000000 : 0xb07bff, emissiveIntensity: .9 }), s * .09, .04, .14);
-        ey.scale.set(.03, .035, .02); H.add(ey);
+        const ear = mesh(G('hear', () => new T.ConeGeometry(.04, .12, 8)), coat, s * .06, .17, -.03); ear.rotation.z = -s * .2; H.add(ear);
+        const ey = mesh(G('sph', () => new T.SphereGeometry(1, 28, 20)), M(t === 'w' ? 0x2a1a12 : P.eye, { emissive: t === 'w' ? 0 : P.eye, emissiveIntensity: .9 }), s * .09, .04, .05);
+        ey.scale.set(.02, .032, .03); H.add(ey);
+        const hl = mesh(G('sph', () => new T.SphereGeometry(1, 28, 20)), M(0xffffff, { emissive: 0xffffff, emissiveIntensity: .6 }), s * .097, .055, .06); hl.scale.setScalar(.009); H.add(hl);
       }
-      for (let i = 0; i < 6; i++) {
-        const c = mesh(G('mane', () => new T.ConeGeometry(.06, .2, 8)), M(P.mane), 0, .98 - i * .1, -.14 - i * .015);
-        c.rotation.x = -1.2 - i * .1; g.add(c);
+      const brid = mesh(G('hbrid', () => new T.TorusGeometry(.1, .014, 6, 20)), GOLD(P.gold), 0, -.08, 0); brid.rotation.x = Math.PI / 2; H.add(brid);
+      for (let i = 0; i < 7; i++) {
+        const c = mesh(G('hmane', () => new T.ConeGeometry(.05, .18, 8)), M(P.mane), 0, .98 - i * .075, .1 - i * .045);
+        c.rotation.x = -1.6 + i * .05; g.add(c);
       }
-      const collar = mesh(G('collar', () => new T.TorusGeometry(.16, .025, 8, 24)), GOLD(P.gold), 0, .7, .02); collar.rotation.x = Math.PI / 2 - .3; g.add(collar);
-      const tail = mesh(G('tail', () => new T.TorusGeometry(.2, .06, 8, 18, Math.PI * .9)), M(P.mane), .2, .3, -.18); tail.rotation.set(0, Math.PI / 2, .4); g.add(tail);
+      const tail = mesh(G('htail', () => new T.ConeGeometry(.07, .34, 10)), M(P.mane), 0, .3, -.3); tail.rotation.x = -2.5; g.add(tail);
+      if (t === 'w') for (let i = 0; i < 3; i++) g.add(mesh(G('orn', () => new T.SphereGeometry(.022, 8, 6)), GOLD(P.gold), (i - 1) * .08, .5, .17));
+      const hg = new T.Group(); hg.scale.setScalar(1.22); hg.position.y = -.03; g.children.slice(2).forEach(c => hg.add(c)); g.add(hg);
       return g;
     },
-    // слон — маг в капюшоне с посохом-полумесяцем
+    // слон: мудрый Бакай (белая борода, тебетей, посох) / кара бакшы (шаман с рогатой шапкой)
     b(P, t) {
       const g = new T.Group(); base(g, P);
-      g.add(mesh(G('robe', () => lathe([[0, .12], [.3, .12], [.27, .3], [.2, .6], [.15, .78], [0, .8]])), M(P.main)));
+      g.add(mesh(G('brobe', () => lathe([[0, .12], [.3, .12], [.27, .3], [.2, .6], [.15, .76], [0, .78]])), M(P.main)));
+      const sash = mesh(G('bsash', () => new T.TorusGeometry(.215, .025, 8, 28)), M(P.red), 0, .5, 0); sash.rotation.x = Math.PI / 2; g.add(sash);
       const hem = mesh(G('hem', () => new T.TorusGeometry(.29, .02, 8, 32)), GOLD(P.gold), 0, .16, 0); hem.rotation.x = Math.PI / 2; g.add(hem);
-      const stripe = mesh(G('strp', () => new T.BoxGeometry(.05, .55, .02)), GOLD(P.gold), 0, .45, .2); stripe.rotation.x = -.18; g.add(stripe);
-      const hood = mesh(G('hood', () => new T.SphereGeometry(.24, 24, 18, 0, Math.PI * 2, 0, Math.PI * .62)), M(P.main), 0, .96, -.03); g.add(hood);
-      const tip = mesh(G('tip', () => new T.ConeGeometry(.17, .3, 20)), M(P.main), 0, 1.17, -.12); tip.rotation.x = -.5; g.add(tip);
-      head(g, P, .93, .16, t === 'w' ? 0xf1e6d2 : 0x6b4fa0, { eyes: t === 'b' ? { angry: true, color: 0xb07bff, glow: true } : {} });
-      g.add(mesh(G('staff', () => new T.CylinderGeometry(.018, .018, 1.25, 8)), GOLD(P.gold), .3, .72, .05));
-      const moon = mesh(G('moon', () => new T.TorusGeometry(.1, .024, 8, 24, Math.PI * 1.35)), GOLD(P.gold), .3, 1.42, .05); moon.rotation.z = Math.PI * .85; g.add(moon);
-      g.add(mesh(G('orb', () => new T.SphereGeometry(.05, 14, 12)), M(t === 'w' ? 0xff9ad0 : 0xb07bff, { emissive: t === 'w' ? 0xff9ad0 : 0xb07bff, emissiveIntensity: 1.1, roughness: .1 }), .3, 1.38, .05));
-      const hand = mesh(G('sph', () => new T.SphereGeometry(1, 28, 20)), M(SKIN), .26, .72, .12); hand.scale.setScalar(.05); g.add(hand);
+      for (let i = 0; i < 4; i++) { const o = mesh(G('bo', () => new T.TorusGeometry(.035, .01, 6, 12)), GOLD(P.gold), 0, .25 + i * .1, .24 - i * .028); o.rotation.x = -.2; g.add(o); }
+      head(g, P, .92, .17, P.hair, { eyes: t === 'w' ? { closed: true } : { angry: true, color: P.eye, glow: true } });
+      if (t === 'w') {
+        const beard = mesh(G('beard', () => new T.ConeGeometry(.12, .3, 16)), M(0xf4f1ec, { roughness: .9 }), 0, .72, .1); beard.rotation.x = Math.PI + .25; g.add(beard);
+        for (const s of [-1, 1]) { const m = mesh(G('must', () => new T.CapsuleGeometry(.018, .08, 4, 8)), M(0xf4f1ec, { roughness: .9 }), s * .055, .84, .16); m.rotation.z = s * 1.2; g.add(m); }
+        // тебетей с меховой опушкой
+        g.add(mesh(G('teb', () => new T.CylinderGeometry(.1, .16, .2, 4)), M(P.red, { roughness: .6 }), 0, 1.13, 0));
+        const furb = mesh(G('tfur', () => new T.TorusGeometry(.16, .055, 10, 24)), M(0xd8c3a5, { roughness: 1 }), 0, 1.04, 0); furb.rotation.x = Math.PI / 2; g.add(furb);
+        g.add(mesh(G('tbtop', () => new T.SphereGeometry(.03, 8, 6)), GOLD(P.gold), 0, 1.24, 0));
+      } else {
+        const hat = mesh(G('shat', () => new T.CylinderGeometry(.16, .17, .12, 20)), M(0x2a1820), 0, 1.06, 0); g.add(hat);
+        for (const s of [-1, 1]) { const h = mesh(G('shorn', () => new T.TorusGeometry(.12, .025, 6, 14, Math.PI * .7)), M(0xd8c8a8), s * .14, 1.17, 0); h.rotation.z = s > 0 ? -.3 : Math.PI + .3; h.rotation.y = 0; g.add(h); }
+        for (let i = 0; i < 5; i++) { const f = mesh(G('sfeat', () => new T.ConeGeometry(.025, .18, 6)), M(i % 2 ? P.red : 0x111111), (i - 2) * .05, 1.2, -.08); f.rotation.z = (i - 2) * .2; g.add(f); }
+        const mask = mesh(G('smask', () => new T.BoxGeometry(.2, .03, .02)), M(P.red), 0, .99, .165); g.add(mask);
+      }
+      g.add(mesh(G('staff', () => new T.CylinderGeometry(.018, .022, 1.2, 8)), M(0x7a5532), .3, .7, .05));
+      const orbC = t === 'w' ? 0x7fd0ff : P.eye;
+      g.add(mesh(G('orb', () => new T.SphereGeometry(.06, 14, 12)), M(orbC, { emissive: orbC, emissiveIntensity: 1.1, roughness: .1 }), .3, 1.34, .05));
+      const ring = mesh(G('bring', () => new T.TorusGeometry(.075, .014, 6, 18)), GOLD(P.gold), .3, 1.34, .05); g.add(ring);
+      const hand = mesh(G('sph', () => new T.SphereGeometry(1, 28, 20)), M(SKIN), .27, .7, .12); hand.scale.setScalar(.05); g.add(hand);
       return g;
     },
-    // ладья — башня-фонарь
+    // ладья: боз үй (белая юрта с узором и түндүком) / тёмная крепость
     r(P, t) {
       const g = new T.Group(); base(g, P);
-      g.add(mesh(G('tow', () => new T.CylinderGeometry(.26, .32, .5, 6)), M(P.main), 0, .38, 0));
-      g.add(mesh(G('towb', () => new T.CylinderGeometry(.3, .3, .05, 6)), GOLD(P.gold), 0, .64, 0));
-      const win = mesh(G('win', () => new T.CylinderGeometry(.2, .2, .3, 6)), M(P.glow, { emissive: P.glow, emissiveIntensity: 1.3 }), 0, .82, 0); win.castShadow = false; g.add(win);
-      for (let i = 0; i < 6; i++) {
-        const a = i / 6 * Math.PI * 2 + Math.PI / 6;
-        g.add(mesh(G('pil', () => new T.BoxGeometry(.05, .32, .05)), M(P.main), Math.sin(a) * .23, .82, Math.cos(a) * .23));
-      }
-      const roof = mesh(G('roof', () => new T.ConeGeometry(.42, .26, 6, 1, true)), M(t === 'w' ? 0xf7f0ea : 0x2b1f3c, { side: T.DoubleSide }), 0, 1.1, 0); g.add(roof);
-      g.add(mesh(G('roofr', () => new T.CylinderGeometry(.42, .42, .03, 6)), GOLD(P.gold), 0, .975, 0));
-      g.add(mesh(G('roof2', () => new T.ConeGeometry(.2, .2, 6)), M(t === 'w' ? 0xf7f0ea : 0x2b1f3c), 0, 1.3, 0));
-      g.add(mesh(G('spire', () => new T.ConeGeometry(.03, .2, 8)), GOLD(P.gold), 0, 1.48, 0));
-      g.add(mesh(G('spb', () => new T.SphereGeometry(.04, 10, 8)), GOLD(P.gold), 0, 1.4, 0));
       if (t === 'w') {
-        for (let i = 0; i < 7; i++) {
-          const a = i * 1.1, y = .25 + (i % 3) * .14;
-          g.add(mesh(G('fl', () => new T.SphereGeometry(.035, 8, 6)), M(i % 2 ? 0xffb7cf : 0xffd3e2, { emissive: 0xff9ec0, emissiveIntensity: .15 }), Math.sin(a) * .31, y, Math.cos(a) * .31));
-        }
+        g.add(mesh(G('yw', () => new T.CylinderGeometry(.33, .34, .36, 28)), M(0xf7f2e8, { roughness: .9 }), 0, .32, 0));
+        for (const y of [.2, .46]) { const b = mesh(G('yband', () => new T.TorusGeometry(.338, .022, 6, 36)), M(P.red), 0, y, 0); b.rotation.x = Math.PI / 2; g.add(b); }
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const o = mesh(G('yorn', () => new T.TorusGeometry(.035, .012, 6, 10, Math.PI * 1.3)), M(P.blue), Math.sin(a) * .342, .33, Math.cos(a) * .342); o.rotation.y = a; g.add(o); }
+        const dome = mesh(G('ydome', () => new T.SphereGeometry(.35, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2)), M(0xf2ebde, { roughness: .9 }), 0, .5, 0); dome.scale.y = .72; g.add(dome);
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const r = mesh(G('yrib', () => new T.BoxGeometry(.012, .012, .3)), M(P.red), Math.sin(a) * .2, .66, Math.cos(a) * .2); r.rotation.y = a; r.rotation.x = .55; g.add(r); }
+        const tun = mesh(G('ytun', () => new T.TorusGeometry(.08, .022, 8, 20)), GOLD(P.gold), 0, .75, 0); tun.rotation.x = Math.PI / 2; g.add(tun);
+        for (let i = 0; i < 2; i++) { const c = mesh(G('ycross', () => new T.BoxGeometry(.16, .012, .012)), GOLD(P.gold), 0, .755, 0); c.rotation.y = i * Math.PI / 2; g.add(c); }
+        g.add(mesh(G('ydoor', () => new T.BoxGeometry(.16, .24, .03)), M(P.red, { roughness: .5 }), 0, .26, .33));
+        g.add(mesh(G('ydorn', () => new T.BoxGeometry(.1, .016, .01)), GOLD(P.gold), 0, .32, .348));
+        const glow = new T.Sprite(glowMat(P.glow, .55)); glow.position.set(0, .8, 0); glow.scale.setScalar(.6); g.add(glow); g.userData.glow = glow;
       } else {
-        const ban = mesh(G('ban', () => new T.BoxGeometry(.16, .3, .015)), M(0x6a3fb0), 0, .36, .3); g.add(ban);
-        const cm = mesh(G('bmoon', () => new T.TorusGeometry(.04, .012, 6, 16, Math.PI * 1.3)), GOLD(P.gold), 0, .38, .31); cm.rotation.z = 2.6; g.add(cm);
-        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.add(mesh(G('spk', () => new T.ConeGeometry(.025, .12, 6)), GOLD(P.gold), Math.sin(a) * .4, 1.02, Math.cos(a) * .4)); }
+        g.add(mesh(G('ft', () => new T.CylinderGeometry(.27, .33, .62, 8)), M(P.main, { roughness: .7 }), 0, .44, 0));
+        for (let i = 0; i < 3; i++) { const b = mesh(G('fb', () => new T.TorusGeometry(.3 - i * .02, .012, 4, 8)), M(0x15101a), 0, .22 + i * .18, 0); b.rotation.x = Math.PI / 2; g.add(b); }
+        g.add(mesh(G('ftop', () => new T.CylinderGeometry(.33, .3, .08, 8)), M(P.main), 0, .78, 0));
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.add(mesh(G('fmer', () => new T.BoxGeometry(.1, .12, .08)), M(P.main), Math.sin(a) * .29, .87, Math.cos(a) * .29)); }
+        const win = mesh(G('fwin', () => new T.BoxGeometry(.08, .14, .02)), M(P.glow, { emissive: P.glow, emissiveIntensity: 1.3 }), 0, .55, .3); win.castShadow = false; g.add(win);
+        g.add(mesh(G('fpole', () => new T.CylinderGeometry(.012, .012, .5, 6)), M(0x3a2a1a), 0, 1.07, 0));
+        const flag = mesh(G('fflag', () => new T.BoxGeometry(.2, .12, .01)), M(P.red, { side: T.DoubleSide }), .1, 1.24, 0); g.add(flag);
+        const glow = new T.Sprite(glowMat(P.glow, .55)); glow.position.set(0, .55, .32); glow.scale.setScalar(.5); g.add(glow); g.userData.glow = glow;
       }
-      const glow = new T.Sprite(glowMat(P.glow, .75)); glow.position.set(0, .82, 0); glow.scale.setScalar(1.1); g.add(glow);
-      g.userData.glow = glow;
       return g;
     },
-    // ферзь — принцесса
+    // ферзь: Каныкей (белое платье, шокуло с перьями, косы) / Сайкал (воительница в шлеме)
     q(P, t) {
       const g = new T.Group(); base(g, P);
       g.add(mesh(G('dress', () => lathe([[0, .12], [.34, .12], [.33, .2], [.25, .4], [.13, .62], [.12, .72], [.15, .8], [0, .82]])), M(P.main)));
       const tr = mesh(G('dtrim', () => new T.TorusGeometry(.335, .022, 8, 36)), GOLD(P.gold), 0, .17, 0); tr.rotation.x = Math.PI / 2; g.add(tr);
-      const w = mesh(G('waist', () => new T.TorusGeometry(.13, .02, 8, 24)), GOLD(P.gold), 0, .63, 0); w.rotation.x = Math.PI / 2; g.add(w);
-      const back = mesh(G('qhair', () => new T.CapsuleGeometry(.17, .55, 6, 14)), M(P.qhair, { roughness: .5 }), 0, .74, -.1); back.scale.set(1.15, 1, .7); g.add(back);
-      head(g, P, 1.0, .19, P.qhair, { eyes: t === 'b' ? { angry: true, color: 0x8e3fd0 } : { color: 0x8a4fb0 } });
-      crown(g, P, 1.17, .09, t === 'w' ? 0xff7eb6 : 0x7df9ff);
-      for (const s of [-1, 1]) g.add(mesh(G('fl', () => new T.SphereGeometry(.035, 8, 6)), M(t === 'w' ? 0xffb7cf : 0xd7c6ff), s * .17, 1.08, .06));
+      const vest = mesh(G('vest', () => lathe([[0, .55], [.17, .55], [.15, .65], [.13, .78], [0, .8]], 20)), M(P.red), 0, 0, .004); g.add(vest);
+      for (let i = 0; i < 3; i++) g.add(mesh(G('vb', () => new T.SphereGeometry(.018, 8, 6)), GOLD(P.gold), 0, .6 + i * .06, .16 - i * .012));
+      head(g, P, 1.0, .19, P.hair, { eyes: t === 'w' ? { color: P.eye } : { angry: true, color: P.eye, glow: true } });
+      for (const s of [-1, 1]) {
+        const br = mesh(G('braid', () => new T.CapsuleGeometry(.04, .42, 4, 10)), M(P.hair), s * .15, .74, -.02); br.rotation.z = s * .12; g.add(br);
+        g.add(mesh(G('bcoin', () => new T.CylinderGeometry(.03, .03, .01, 12)), GOLD(P.gold), s * .18, .5, .0));
+      }
+      if (t === 'w') {
+        // шөкүлө: высокий головной убор с перьями филина
+        g.add(mesh(G('shok', () => lathe([[0, 0], [.17, 0], [.15, .08], [.09, .2], [.04, .27], [0, .29]], 24)), M(0xffffff, { roughness: .5 }), 0, 1.12, -.02));
+        const band = mesh(G('shband', () => new T.TorusGeometry(.165, .025, 8, 24)), M(P.red), 0, 1.13, -.02); band.rotation.x = Math.PI / 2; g.add(band);
+        for (let i = 0; i < 7; i++) { const a = (i / 6 - .5) * 2.2; g.add(mesh(G('shc', () => new T.SphereGeometry(.018, 8, 6)), GOLD(P.gold), Math.sin(a) * .17, 1.09, Math.cos(a) * .17 - .02)); }
+        for (const s of [-1, 0, 1]) { const f = mesh(G('owlf', () => new T.ConeGeometry(.03, .26, 8)), M(0x3a2a20), s * .035, 1.48, -.02); f.rotation.z = s * .25; g.add(f); }
+      } else {
+        const hel = mesh(G('qhel', () => new T.SphereGeometry(.21, 24, 14, 0, Math.PI * 2, 0, Math.PI * .5)), M(P.metal, { metalness: .6, roughness: .35 }), 0, 1.05, 0); g.add(hel);
+        g.add(mesh(G('qspk', () => new T.ConeGeometry(.04, .22, 10)), GOLD(P.gold), 0, 1.35, 0));
+        const pl = mesh(G('qplume', () => new T.CapsuleGeometry(.04, .3, 4, 8)), M(P.red), 0, 1.38, -.15); pl.rotation.x = -1.1; g.add(pl);
+        g.add(mesh(G('qspear', () => new T.CylinderGeometry(.014, .014, 1.2, 6)), M(0x3a2a1a), .3, .72, .05));
+        g.add(mesh(G('spt', () => new T.ConeGeometry(.035, .14, 8)), M(P.metal, { metalness: .8, roughness: .25 }), .3, 1.39, .05));
+      }
       return g;
     },
-    // король — принц в мантии с меховым воротником
+    // король: Манас (белый ак-олпок, красный плащ, шлем с плюмажем, меч) / Конурбай (тёмные латы, рогатый шлем)
     k(P, t) {
       const g = new T.Group(); base(g, P);
-      g.add(mesh(G('cape', () => lathe([[0, .12], [.36, .12], [.33, .3], [.24, .6], [.17, .8], [0, .82]])), M(P.main)));
-      const fur = mesh(G('fur', () => new T.TorusGeometry(.17, .07, 12, 28)), M(t === 'w' ? 0xffffff : 0xdcd3e8, { roughness: .9 }), 0, .8, 0); fur.rotation.x = Math.PI / 2; g.add(fur);
-      const sun = mesh(G('sun', () => new T.CylinderGeometry(.07, .07, .02, 12)), GOLD(P.gold), 0, .55, .26); sun.rotation.x = Math.PI / 2 - .25; g.add(sun);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const ray = mesh(G('ray', () => new T.BoxGeometry(.02, .07, .012)), GOLD(P.gold), Math.sin(a) * .1, .55 + Math.cos(a) * .1, .265); ray.rotation.z = -a; g.add(ray); }
-      const tr = mesh(G('ktrim', () => new T.TorusGeometry(.355, .022, 8, 36)), GOLD(P.gold), 0, .17, 0); tr.rotation.x = Math.PI / 2; g.add(tr);
-      head(g, P, 1.02, .19, P.hair, { eyes: t === 'b' ? { angry: true, color: 0x6a3fd0 } : { color: 0x3b6fd0 } });
-      for (let i = 0; i < 7; i++) {
-        const a = (i / 7 - .5) * 2.4;
-        const sp = mesh(G('spike', () => new T.ConeGeometry(.05, .16, 8)), M(P.hair, { roughness: .5 }), Math.sin(a) * .15, 1.11 + Math.cos(a) * .02, .08 + Math.cos(a) * .05);
-        sp.rotation.set(1.1, 0, -a * .6); g.add(sp);
+      g.add(mesh(G('karm', () => lathe([[0, .12], [.33, .12], [.31, .24], [.23, .56], [.17, .78], [0, .8]], 28)), M(P.main, t === 'b' ? { metalness: .45, roughness: .45 } : { roughness: .7 })));
+      const cape = mesh(G('kcape', () => new T.LatheGeometry([[.37, .13], [.35, .3], [.26, .6], [.2, .8]].map(q => new T.Vector2(q[0], q[1])), 20, Math.PI * .55, Math.PI * .9)), M(P.red, { side: T.DoubleSide, roughness: .6 })); g.add(cape);
+      for (let i = 0; i < 3; i++) { const r = mesh(G('kscale' + i, () => new T.TorusGeometry(.27 - i * .03, .012, 6, 20, Math.PI * .7)), GOLD(P.gold), 0, .3 + i * .12, 0); r.rotation.x = Math.PI / 2; r.rotation.z = Math.PI * .15; g.add(r); }
+      const belt = mesh(G('kbelt', () => new T.TorusGeometry(.27, .028, 8, 28)), GOLD(P.gold), 0, .44, 0); belt.rotation.x = Math.PI / 2; g.add(belt);
+      // меч на поясе
+      const sw = mesh(G('ksw', () => new T.CylinderGeometry(.02, .02, .5, 6)), M(P.metal, { metalness: .8, roughness: .25 }), -.27, .38, .08); sw.rotation.z = -.35; g.add(sw);
+      const hilt = mesh(G('khilt', () => new T.BoxGeometry(.12, .02, .03)), GOLD(P.gold), -.18, .6, .08); hilt.rotation.z = -.35; g.add(hilt);
+      head(g, P, 1.02, .19, P.hair, { eyes: t === 'w' ? { color: P.eye } : { angry: true, color: P.eye, glow: true } });
+      // усы и бородка
+      for (const s of [-1, 1]) { const m = mesh(G('kmust', () => new T.CapsuleGeometry(.02, .1, 4, 8)), M(P.hair), s * .06, .93, .175); m.rotation.z = s * (t === 'w' ? 1.2 : .6); g.add(m); }
+      { const gt = mesh(G('kgoat', () => new T.ConeGeometry(.035, .1, 8)), M(P.hair), 0, .83, .16); gt.rotation.x = Math.PI; g.add(gt); }
+      // шлем
+      const hel = mesh(G('khel', () => lathe([[0, 0], [.22, 0], [.21, .08], [.16, .18], [.07, .28], [.02, .36], [0, .37]], 24)), t === 'w' ? GOLD(P.gold) : M(P.metal, { metalness: .6, roughness: .35 }), 0, 1.08, 0); g.add(hel);
+      const hr = mesh(G('khr', () => new T.TorusGeometry(.215, .025, 8, 28)), t === 'w' ? M(P.red) : GOLD(P.gold), 0, 1.09, 0); hr.rotation.x = Math.PI / 2; g.add(hr);
+      g.add(mesh(G('kgem', () => new T.SphereGeometry(.035, 10, 8)), M(t === 'w' ? 0x3fa0ff : 0xff3030, { emissive: t === 'w' ? 0x3fa0ff : 0xff3030, emissiveIntensity: .8, roughness: .1 }), 0, 1.17, .19));
+      if (t === 'w') {
+        const pl = mesh(G('kplume', () => new T.CapsuleGeometry(.035, .28, 4, 8)), M(0xffffff, { roughness: .9 }), 0, 1.58, -.06); pl.rotation.x = -.5; g.add(pl);
+        g.add(mesh(G('ktip', () => new T.SphereGeometry(.03, 8, 6)), GOLD(P.gold), 0, 1.45, 0));
+      } else {
+        for (const s of [-1, 1]) { const h = mesh(G('khorn', () => new T.ConeGeometry(.045, .3, 10)), M(0xd8c8a8), s * .23, 1.25, 0); h.rotation.z = -s * .9; g.add(h); }
+        g.add(mesh(G('kspk', () => new T.ConeGeometry(.03, .2, 8)), GOLD(P.gold), 0, 1.52, 0));
       }
-      crown(g, P, 1.24, .11, t === 'w' ? 0x5ee7ff : 0xff4d7a);
       return g;
     }
   };
@@ -243,46 +290,64 @@
     }
     g.restore();
   }
+  // кочкор мүйүз — «бараньи рога», главный кыргызский орнамент
+  function ramHorn(g, x, y, sz, col) {
+    g.save(); g.translate(x, y); g.strokeStyle = col; g.lineWidth = Math.max(1.5, sz * .13); g.lineCap = 'round';
+    for (const s of [-1, 1]) {
+      g.beginPath(); g.moveTo(0, sz * .5); g.lineTo(0, 0);
+      g.bezierCurveTo(0, -sz * .5, s * sz * .9, -sz * .55, s * sz * .85, -sz * .05);
+      g.bezierCurveTo(s * sz * .8, sz * .25, s * sz * .45, sz * .25, s * sz * .45, 0);
+      g.stroke();
+    }
+    g.restore();
+  }
+  function tunduk(g, x, y, r, col) {
+    g.save(); g.strokeStyle = col; g.lineWidth = r * .14;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+    for (const k of [-1, 0, 1]) { g.beginPath(); g.moveTo(x + k * r * .45, y - r * .9); g.lineTo(x + k * r * .45, y + r * .9); g.stroke(); g.beginPath(); g.moveTo(x - r * .9, y + k * r * .45); g.lineTo(x + r * .9, y + k * r * .45); g.stroke(); }
+    g.restore();
+  }
   function frameSideTex() {
     return canvasTex(1024, 64, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#3a2347'); gr.addColorStop(1, '#1e1226');
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#a3222c'); gr.addColorStop(1, '#6e141c');
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      g.strokeStyle = '#d9a94a'; g.lineWidth = 2; g.strokeRect(4, 4, w - 8, h - 8);
-      g.save(); g.scale(1, .45); sakuraBranch(g, 40, 70, 330, 0, .9); sakuraBranch(g, w - 40, 70, 330, Math.PI, .9); g.restore();
-      g.strokeStyle = '#e8bb5a'; g.lineWidth = 3;
-      g.beginPath(); g.arc(w / 2, h / 2, 18, .9, 5.4); g.stroke();
-      g.beginPath(); g.arc(w / 2 + 8, h / 2 - 3, 15, 1.4, 4.9); g.stroke();
-      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.beginPath(); g.moveTo(w / 2 + Math.cos(a) * 22, h / 2 + Math.sin(a) * 22); g.lineTo(w / 2 + Math.cos(a) * 28, h / 2 + Math.sin(a) * 28); g.stroke(); }
+      g.strokeStyle = '#e2b45a'; g.lineWidth = 2; g.strokeRect(4, 4, w - 8, h - 8);
+      for (let x = 50; x < w - 30; x += 64) if (Math.abs(x - w / 2) > 50) ramHorn(g, x, h / 2 + 2, 20, '#f0c66a');
+      tunduk(g, w / 2, h / 2, 20, '#f6d27a');
     });
   }
   function frameTopTex() {
     return canvasTex(512, 512, (g, w, h) => {
-      g.fillStyle = '#2a1834'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(160,110,200,${Math.random() * .08})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      g.fillStyle = '#3a2016'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(120,70,40,${.15 + Math.random() * .2})`; g.lineWidth = 1 + Math.random() * 2; const y = Math.random() * h; g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 8, w * .6, y - 8, w, y + 4); g.stroke(); }
       g.strokeStyle = '#d9a94a'; g.lineWidth = 4; g.strokeRect(14, 14, w - 28, h - 28);
       g.lineWidth = 2; g.strokeRect(24, 24, w - 48, h - 48);
     });
   }
   function skyTex() {
     return canvasTex(1024, 768, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1b1030'); gr.addColorStop(.55, '#3b2150'); gr.addColorStop(1, '#170d22');
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0b1230'); gr.addColorStop(.5, '#1d2b5a'); gr.addColorStop(1, '#0d1226');
       g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .7})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h * .6, Math.random() * 1.4, 0, 7); g.fill(); }
-      const mx = w * .72, my = h * .24;
-      const halo = g.createRadialGradient(mx, my, 40, mx, my, 220); halo.addColorStop(0, 'rgba(255,230,200,.45)'); halo.addColorStop(1, 'rgba(255,230,200,0)');
+      for (let i = 0; i < 180; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * .8})`; g.beginPath(); g.arc(Math.random() * w, Math.random() * h * .45, Math.random() * 1.5, 0, 7); g.fill(); }
+      const mx = w * .74, my = h * .17;
+      const halo = g.createRadialGradient(mx, my, 30, mx, my, 200); halo.addColorStop(0, 'rgba(255,240,210,.4)'); halo.addColorStop(1, 'rgba(255,240,210,0)');
       g.fillStyle = halo; g.fillRect(0, 0, w, h);
-      const mg = g.createRadialGradient(mx - 20, my - 20, 10, mx, my, 95); mg.addColorStop(0, '#fff6e6'); mg.addColorStop(1, '#f0d2b0');
-      g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 92, 0, 7); g.fill();
-      g.fillStyle = 'rgba(200,160,140,.25)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(mx + (Math.random() - .5) * 110, my + (Math.random() - .5) * 110, 8 + Math.random() * 14, 0, 7); g.fill(); }
-      sakuraBranch(g, -10, 90, 420, .25, 1.3);
-      sakuraBranch(g, w + 10, 40, 300, Math.PI - .3, 1);
-      g.fillStyle = 'rgba(255,200,120,.9)'; g.beginPath(); g.arc(w * .93, h * .5, 14, 0, 7); g.fill();
-      const lg = g.createRadialGradient(w * .93, h * .5, 5, w * .93, h * .5, 70); lg.addColorStop(0, 'rgba(255,190,110,.5)'); lg.addColorStop(1, 'rgba(255,190,110,0)');
-      g.fillStyle = lg; g.fillRect(0, 0, w, h);
+      const mg = g.createRadialGradient(mx - 16, my - 16, 8, mx, my, 70); mg.addColorStop(0, '#fffaf0'); mg.addColorStop(1, '#f1dcb8');
+      g.fillStyle = mg; g.beginPath(); g.arc(mx, my, 66, 0, 7); g.fill();
+      // горы Ала-Тоо со снежными вершинами
+      const ridge = (base, amp, col, snow, seed) => {
+        let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+        const pts = []; for (let x = -40; x <= w + 40; x += 70 + rnd() * 60) pts.push([x, base - amp * (.35 + rnd() * .65)]);
+        g.fillStyle = col; g.beginPath(); g.moveTo(-40, h); pts.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(w + 40, h); g.fill();
+        if (snow) { g.fillStyle = snow; pts.forEach((p, i) => { const q = pts[i + 1]; if (!q || i === 0) return; const o = pts[i - 1]; if (p[1] > o[1] || p[1] > q[1]) return; const d = 26; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] + (q[0] - p[0]) * d / (q[0] - p[0] + 1) , p[1] + d * .8); g.lineTo(p[0] + 6, p[1] + d * .55); g.lineTo(p[0] - 8, p[1] + d * .75); g.lineTo(p[0] - (p[0] - o[0]) * d / (p[0] - o[0] + 1), p[1] + d * .8); g.closePath(); g.fill(); }); }
+      };
+      ridge(h * .36, 170, '#2a3a6e', 'rgba(235,242,255,.9)', 7);
+      ridge(h * .41, 110, '#1b2650', 'rgba(220,230,255,.6)', 3);
+      ridge(h * .46, 60, '#121a3a', null, 11);
     });
   }
   function petalTex() {
-    return canvasTex(32, 32, (g) => { g.fillStyle = '#ffc6da'; g.beginPath(); g.ellipse(16, 16, 12, 7, .6, 0, 7); g.fill(); g.fillStyle = '#ff9fc0'; g.beginPath(); g.ellipse(13, 14, 4, 2, .6, 0, 7); g.fill(); });
+    return canvasTex(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 14); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.4, 'rgba(255,240,200,.7)'); r.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
   }
   function starShape() {
     const s = new T.Shape();
@@ -303,24 +368,24 @@
     R.domElement.className = 'b3d';
     scene = new T.Scene();
     scene.background = skyTex();
-    scene.fog = new T.Fog(0x1e1230, 24, 44);
+    scene.fog = new T.Fog(0x121a38, 24, 44);
     camera = new T.PerspectiveCamera(36, 1, .1, 100);
-    scene.add(new T.HemisphereLight(0xffe9f5, 0x2a1640, .45));
+    scene.add(new T.HemisphereLight(0xfff1e0, 0x1a1f40, .5));
     const sun = new T.DirectionalLight(0xfff0e0, 1.15); sun.position.set(4, 11, 7); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 }); sun.shadow.bias = -.0015; sun.shadow.normalBias = .02;
     scene.add(sun);
-    const rim = new T.PointLight(0xa36bff, .9, 22); rim.position.set(-3, 4, -7); scene.add(rim);
+    const rim = new T.PointLight(0x7a9cff, .8, 22); rim.position.set(-3, 4, -7); scene.add(rim);
     const warm = new T.PointLight(0xffb070, .5, 16); warm.position.set(6, 3, 2); scene.add(warm);
     world = new T.Group(); scene.add(world);
     // стол
-    const table = mesh(new T.CircleGeometry(10.5, 64), M(0x0e0814, { roughness: .95 }), 0, -.56, 0); table.rotation.x = -Math.PI / 2; table.castShadow = false; world.add(table);
+    const table = mesh(new T.CircleGeometry(10.5, 64), M(0x0c0f1c, { roughness: .95 }), 0, -.56, 0); table.rotation.x = -Math.PI / 2; table.castShadow = false; world.add(table);
     // доска
     boardGroup = new T.Group(); world.add(boardGroup);
-    const side = frameSideTex(), top = frameTopTex(), dark = M(0x241530, { roughness: .6 });
+    const side = frameSideTex(), top = frameTopTex(), dark = M(0x2a1610, { roughness: .6 });
     const sideM = new T.MeshStandardMaterial({ map: side, roughness: .5 });
     const frame = mesh(new T.BoxGeometry(9.5, .5, 9.5), [sideM, sideM, new T.MeshStandardMaterial({ map: top, roughness: .45 }), dark, sideM, sideM], 0, -.3, 0);
     boardGroup.add(frame);
-    const L = [marble('#f1e7ec', '#b9a2b4', 1), marble('#efe3ea', '#c7aebf', 2)], D = [marble('#4b3358', '#9c82b2', 3), marble('#523a60', '#b49ccb', 4)];
+    const L = [marble('#f4ede0', '#c9b79a', 1), marble('#f1e9da', '#cdbb9c', 2)], D = [marble('#23356a', '#d9b25a', 3), marble('#273a72', '#e2bf6a', 4)];
     const sqGeo = new T.BoxGeometry(1, .1, 1);
     for (let sq = 0; sq < 64; sq++) {
       const light = ((sq >> 3) + (sq & 7)) % 2 === 0;
@@ -353,7 +418,7 @@
     if (c.width !== Math.round(w * R.getPixelRatio()) || c.height !== Math.round(h * R.getPixelRatio())) R.setSize(w, h, false);
     camera.aspect = w / h;
     // камера: доска целиком влезает по ширине
-    const dist = Math.max(12.6, (camera.aspect < 1.1 ? 16 : 16.8) / camera.aspect);
+    const dist = Math.max(12.8, (camera.aspect < 1.1 ? 16 : 16.8) / camera.aspect);
     const up = camera.aspect < 1.1 ? .72 : .6; camera.position.set(0, dist * up, dist * Math.sqrt(1 - up * up) + .4);
     camera.lookAt(0, .35, .55);
     camera.updateProjectionMatrix();
@@ -650,7 +715,7 @@
     if (Board3D.on && global.__bv && global.__bv.chess) global.__bv.render();
   };
   Board3D.sync = sync;
-  Board3D._debug = () => ({ cam: camera && camera.position.toArray(), bg: !!scene.background });
+  Board3D._debug = () => ({ cam: camera && camera.position.toArray(), intro, aspect: camera && camera.aspect });
   Board3D._bv = () => bvRef;
   Board3D._settle = () => { intro = 0; };
   Board3D._shot = (x, y, z, lx, ly, lz) => { camera.position.set(x, y, z); camera.lookAt(lx, ly, lz); R.render(scene, camera); return R.domElement.toDataURL(); };

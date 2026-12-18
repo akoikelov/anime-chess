@@ -902,6 +902,7 @@ body.real3d .board-wrap > .board, body.real3d .board-wrap > .arrows, body.real3d
 body.real3d .board-wrap > .magic-base, body.real3d .board-wrap > .magic-dust { visibility: hidden; }
 canvas.b3d { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; border-radius: 18px; display: block; touch-action: manipulation; cursor: pointer; box-shadow: 0 20px 60px #000a, 0 0 0 1px #ffffff22; }
 body.real3d.weather-snow .board-wrap::before { display: none; }
-body.real3d .board-wrap { aspect-ratio: 6 / 5; width: min(100%, calc((100vh - 150px) * 1.2)); justify-self: center; }
-body.real3d .stage { grid-template-columns: minmax(300px, 1000px) minmax(260px, 360px); }
+body.real3d .main:has(.stage) { max-width: 1800px; }
+body.real3d .board-wrap { aspect-ratio: 3 / 2; width: min(100%, calc((100vh - 200px) * 1.5)); justify-self: center; }
+body.real3d .stage { grid-template-columns: minmax(300px, 1fr) minmax(260px, 380px); }
 @media (max-width: 900px) { body.real3d .stage { grid-template-columns: 1fr; } body.real3d .board-wrap { width: calc(100% + 24px); margin: 0 -12px; aspect-ratio: 1 / 1; } }
