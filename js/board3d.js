@@ -589,26 +589,94 @@
     if (bvRef._fx) bvRef._fx(`<b class="spell-word${big ? ' big' : ''}" style="left:${sx}px;top:${sy}px">${text}</b>`, big ? 2400 : 1300);
   }
   function teamColor(g) { return g.userData.code === g.userData.code.toUpperCase() ? 0xffd27a : 0xb48cff; }
+  // вихрь для портала
+  let SWIRL = null;
+  function swirlTex() {
+    return SWIRL || (SWIRL = canvasTex(128, 128, (g) => {
+      const c = 64;
+      const rg = g.createRadialGradient(c, c, 0, c, c, 62); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(.35, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineCap = 'round';
+      for (let arm = 0; arm < 4; arm++) {
+        g.lineWidth = 4; g.beginPath();
+        for (let t = 0; t < 1; t += .02) { const a = arm * Math.PI / 2 + t * 5.5, r = 6 + t * 54; const x = c + Math.cos(a) * r, y = c + Math.sin(a) * r; t ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+    }));
+  }
+  function portal(x, z, color, ms) {
+    const grp = new T.Group(); grp.position.set(x, .035, z); fxGroup.add(grp);
+    const disk = new T.Mesh(G('pdisk', () => new T.CircleGeometry(.5, 40)), new T.MeshBasicMaterial({ map: swirlTex(), color, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, opacity: 0 }));
+    disk.rotation.x = -Math.PI / 2; grp.add(disk);
+    const ring = new T.Mesh(G('pring', () => new T.TorusGeometry(.5, .035, 8, 48)), new T.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }));
+    ring.rotation.x = Math.PI / 2; grp.add(ring);
+    const glow = new T.Sprite(glowMat(color, .8)); glow.scale.set(1.4, 1.4, 1); glow.position.y = .2; grp.add(glow);
+    const beam = new T.Mesh(G('pbeam', () => new T.CylinderGeometry(.38, .5, 1.8, 28, 1, true)), new T.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); beam.position.y = .9; grp.add(beam);
+    tween(ms, k => {
+      const open = Math.min(1, k * 5, (1 - k) * 5);
+      grp.scale.set(.25 + open * 1.05, 1, .25 + open * 1.05);
+      disk.material.opacity = open; ring.material.opacity = open; glow.material.opacity = open * .8; beam.material.opacity = open * .28; beam.rotation.y = k * 6;
+      if (Math.random() < .35) burst(x + (Math.random() - .5) * .8, .1, z + (Math.random() - .5) * .8, color, 2, .6, .7, .15);
+      disk.rotation.z = -k * 14;
+    }, () => { fxGroup.remove(grp); disk.material.dispose(); ring.material.dispose(); beam.material.dispose(); });
+    burst(x, .15, z, color, 18, 1.2, .8, .18);
+  }
+  function landFx(g, from, to, promo, B, col) {
+    g.userData.moving = false; g.position.set(B.x, 0, B.z); g.rotation.set(0, 0, 0); g.userData.sq = to;
+    wave(B.x, B.z, col, 1.6); shake = Math.max(shake, .08);
+    squash(g);
+    if (promo) promoFx(g, B);
+    const code = g.userData.code.toLowerCase();
+    if (code === 'k' && Math.abs((to & 7) - (from & 7)) === 2) castleFx(B);
+  }
   function moveFx(g, from, to, promo, bv) {
     const A = sqPos(from), B = sqPos(to);
-    const knight = g.userData.code.toLowerCase() === 'n';
-    const h = knight ? 1.2 : .45 + Math.hypot(B.x - A.x, B.z - A.z) * .06;
+    const code = g.userData.code.toLowerCase();
     const col = teamColor(g);
     g.userData.moving = true;
     let lastTrail = 0;
-    tween(knight ? 520 : 420, k => {
+    if (code === 'n') {
+      // конь: высокий прыжок с двумя оборотами и спиральным следом
+      tween(780, k => {
+        const e = ease(k);
+        g.position.set(A.x + (B.x - A.x) * e, Math.sin(Math.PI * k) * 1.5, A.z + (B.z - A.z) * e);
+        g.rotation.y = e * Math.PI * 4;
+        g.rotation.z = Math.sin(Math.PI * k) * .35;
+        if (k - lastTrail > .05) {
+          lastTrail = k; const a = k * 20;
+          burst(g.position.x + Math.cos(a) * .35, g.position.y + .4, g.position.z + Math.sin(a) * .35, col, 3, .4, .7, .18);
+        }
+      }, () => { burst(B.x, .3, B.z, col, 22, 2.2, .8); landFx(g, from, to, promo, B, col); });
+      return;
+    }
+    if (code === 'q' || code === 'r') {
+      // ферзь и ладья: уходят в портал и выходят из другого
+      const pc = code === 'q' ? (col === 0xffd27a ? 0xff7ad9 : 0xb06bff) : (col === 0xffd27a ? 0x5ee7ff : 0x7a5cff);
+      const D = 1000, b = g.userData.s || 1;
+      portal(A.x, A.z, pc, D * .62); setTimeout(() => portal(B.x, B.z, pc, D * .62), D * .38);
+      tween(D, k => {
+        if (k < .45) {
+          const t = k / .45, e = t * t;
+          g.position.set(A.x, -e * 1.7, A.z); g.rotation.y = t * Math.PI * 3;
+          g.scale.set(b * (1 - e * .25), b * (1 + e * .15), b * (1 - e * .25));
+        } else if (k < .55) {
+          g.position.set(B.x, -1.8, B.z);
+        } else {
+          const t = (k - .55) / .45, e = 1 - Math.pow(1 - t, 3);
+          g.position.set(B.x, -1.7 + e * 1.7 + Math.sin(Math.PI * t) * .35, B.z); g.rotation.y = (1 - e) * -Math.PI * 3;
+          g.scale.set(b * (1 - (1 - e) * .25), b * (1 + (1 - e) * .15), b * (1 - (1 - e) * .25));
+          if (t - lastTrail > .15) { lastTrail = t; burst(B.x, .2, B.z, pc, 6, 1, .6, .16); }
+        }
+      }, () => { g.scale.setScalar(b); landFx(g, from, to, promo, B, col); });
+      return;
+    }
+    const h = .45 + Math.hypot(B.x - A.x, B.z - A.z) * .06;
+    tween(420, k => {
       const e = ease(k);
       g.position.set(A.x + (B.x - A.x) * e, Math.sin(Math.PI * k) * h, A.z + (B.z - A.z) * e);
-      g.rotation.y = Math.sin(Math.PI * k) * (knight ? .6 : .2);
+      g.rotation.y = Math.sin(Math.PI * k) * .2;
       if (k - lastTrail > .12) { lastTrail = k; burst(g.position.x, g.position.y + .3, g.position.z, col, 5, .5, .6, .16); }
-    }, () => {
-      g.userData.moving = false; g.position.set(B.x, 0, B.z); g.rotation.y = 0; g.userData.sq = to;
-      wave(B.x, B.z, col, 1.6); shake = Math.max(shake, .08);
-      squash(g);
-      if (promo) promoFx(g, B);
-      const code = g.userData.code.toLowerCase();
-      if (code === 'k' && Math.abs((to & 7) - (from & 7)) === 2) castleFx(B);
-    });
+    }, () => landFx(g, from, to, promo, B, col));
   }
   function squash(g) { const b = g.userData.s || 1; tween(260, k => { const s = Math.sin(Math.PI * k) * .14; g.scale.set(b * (1 + s), b * (1 - s), b * (1 + s)); }, () => g.scale.setScalar(b)); }
   function spawnFx(g) {
@@ -681,7 +749,8 @@
 
   /* ---------- цикл отрисовки ---------- */
   function start() { if (!running) { running = true; lastT = performance.now(); requestAnimationFrame(frame); } }
-  function frame(now) {
+  function frame() {
+    const now = performance.now();
     if (!Board3D.on || !bvRef || !R.domElement.isConnected) { running = false; return; }
     const dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
     resize();
