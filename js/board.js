@@ -436,14 +436,14 @@
     }
 
     _askPromo(color, cb) {
-      const pcs = ['q', 'r', 'b', 'n'];
-      this.promoEl.innerHTML = '<div class="promo-title">Во что превратить пешку?</div><div class="promo-row">' +
-        pcs.map(p => `<button data-p="${p}" class="piece ${color === 'w' ? 'pw' : 'pb'}">${GLYPH[p]}&#xFE0E;</button>`).join('') + '</div>';
-      this.promoEl.classList.remove('hidden');
-      this.promoEl.querySelectorAll('button').forEach(b => b.onclick = () => {
-        this.promoEl.classList.add('hidden');
-        cb(b.dataset.p);
-      });
+      const pcs = [['q', 'Ферзь'], ['r', 'Ладья'], ['b', 'Слон'], ['n', 'Конь']];
+      const old = document.querySelector('.promo-modal'); if (old) old.remove();
+      const M = document.createElement('div');
+      M.className = 'promo-modal';
+      M.innerHTML = '<div class="promo-box"><div class="promo-title">👑 Во что превратить пешку?</div><div class="promo-row">' +
+        pcs.map(([p, name]) => `<button data-p="${p}" class="promo-btn ${color === 'w' ? 'w' : 'b'}"><span>${GLYPH[p]}&#xFE0E;</span><small>${name}</small></button>`).join('') + '</div></div>';
+      document.body.appendChild(M);
+      M.querySelectorAll('button').forEach(b => b.onclick = () => { M.remove(); cb(b.dataset.p); });
     }
   }
 
