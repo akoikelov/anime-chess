@@ -2,6 +2,11 @@
 (function (global) {
   'use strict';
   const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  // содержимое фигуры: символ или аниме-SVG (набор «Аниме-отряд»)
+  function pieceInner(t, color, set) {
+    const anime = set ? set === 'anime' : document.body.classList.contains('pieces-anime');
+    return anime && global.AnimePieces ? global.AnimePieces.svg(t, color) : GLYPH[t] + '&#xFE0E;';
+  }
   const FILES = 'abcdefgh';
 
   class BoardView {
@@ -76,7 +81,7 @@
           if (this.stars.has(sq)) inner += '<span class="star">★</span>';
           if (p) {
             const col = Chess.colorOf(p) === 'w' ? 'pw' : 'pb';
-            inner += `<span class="piece ${col}${this.popSq === sq ? ' pop' : ''}" data-sq="${sq}">${GLYPH[p.toLowerCase()]}&#xFE0E;</span>`;
+            inner += `<span class="piece ${col}${this.popSq === sq ? ' pop' : ''}" data-sq="${sq}">${pieceInner(p.toLowerCase(), col === 'pw' ? 'w' : 'b')}</span>`;
           }
           if (legalTargets.has(sq) || dots.has(sq)) inner += `<span class="${p ? 'ring' : 'dot'}"></span>`;
           if (c === 0) inner += `<span class="coord rank">${8 - (sq >> 3)}</span>`;
@@ -464,7 +469,7 @@
       const M = document.createElement('div');
       M.className = 'promo-modal';
       M.innerHTML = '<div class="promo-box"><div class="promo-title">👑 Во что превратить пешку?</div><div class="promo-row">' +
-        pcs.map(([p, name]) => `<button data-p="${p}" class="promo-btn ${color === 'w' ? 'w' : 'b'}"><span>${GLYPH[p]}&#xFE0E;</span><small>${name}</small></button>`).join('') + '</div></div>';
+        pcs.map(([p, name]) => `<button data-p="${p}" class="promo-btn ${color === 'w' ? 'w' : 'b'}"><span>${pieceInner(p, color === 'w' ? 'w' : 'b')}</span><small>${name}</small></button>`).join('') + '</div></div>';
       document.body.appendChild(M);
       M.querySelectorAll('button').forEach(b => b.onclick = () => { M.remove(); cb(b.dataset.p); });
     }
@@ -529,5 +534,6 @@
   requestAnimationFrame(loop);
 
   BoardView.GLYPH = GLYPH;
+  BoardView.pieceInner = pieceInner;
   global.BoardView = BoardView;
 })(window);

@@ -853,3 +853,15 @@ body.weather-none .petal { display: none; }
 .pet-buddy.sad { animation: buddySad 2.6s ease forwards; }
 @keyframes buddySad { 0% { transform: none; } 20%, 80% { transform: translateY(8px) scale(.94); } 100% { transform: none; } }
 @media (max-width: 700px) { .pet-buddy { width: 70px; left: 8px; bottom: 8px; } .pet-buddy .pb-ava svg { width: 70px; } .pb-say { left: 52px; bottom: 58px; font-size: 13px; } }
+
+/* ---------- Аниме-отряд ---------- */
+.anime-svg { width: 1.1em; height: 1.1em; display: block; overflow: visible; }
+.piece.pw .anime-svg { filter: drop-shadow(0 2px 1px #3b246366) drop-shadow(0 0 4px #ffffffaa); }
+.piece.pb .anime-svg { filter: drop-shadow(0 2px 1px #0007) drop-shadow(0 0 5px #b26bffaa); }
+body.pieces-anime .sq:hover .piece { transform: translateY(-3px) rotate(-3deg); }
+body.pieces-anime .sq.sel .piece { animation: animeHop .7s ease-in-out infinite; }
+@keyframes animeHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9%) scale(1.04); } }
+body.pieces-anime .piece.pop { animation: animeLand .35s ease-out; }
+@keyframes animeLand { 0% { transform: translateY(-14%) scale(.9, 1.1); } 60% { transform: scale(1.12, .9); } 100% { transform: none; } }
+.promo-btn span .anime-svg { margin: auto; }
+.board .piece .anime-svg { width: 1.2em; height: 1.2em; }

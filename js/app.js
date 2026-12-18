@@ -1902,7 +1902,7 @@
   /* ---------- 4–5. Магазин, скины, карточки ---------- */
   const SHOP = {
     pieces: { title: 'Фигуры', items: [
-      { id: 'classic', name: 'Классика', price: 0 }, { id: 'stone', name: 'Живой камень ⚔', price: 0 }, { id: 'neon', name: 'Неон', price: 120 }, { id: 'fire', name: 'Огненные', price: 180 },
+      { id: 'classic', name: 'Классика', price: 0 }, { id: 'stone', name: 'Живой камень ⚔', price: 0 }, { id: 'anime', name: 'Аниме-отряд ✨', price: 0 }, { id: 'neon', name: 'Неон', price: 120 }, { id: 'fire', name: 'Огненные', price: 180 },
       { id: 'ice', name: 'Ледяные', price: 180 }, { id: 'gold', name: 'Золотые', price: 300 }, { id: 'shadow', name: 'Теневые', price: 400 }] },
     board: { title: 'Доски', items: [
       { id: 'lavender', name: 'Лаванда', price: 0 }, { id: 'sakura', name: 'Сакура', price: 100 }, { id: 'ocean', name: 'Океан', price: 100 },
@@ -1959,7 +1959,7 @@
     });
   }
   function shopPreview(tab, id) {
-    if (tab === 'pieces') return `<div class="prev pieces-${id}"><span class="piece pw">♞&#xFE0E;</span><span class="piece pb">♛&#xFE0E;</span></div>`;
+    if (tab === 'pieces') return `<div class="prev pieces-${id}"><span class="piece pw">${BoardView.pieceInner('n', 'w', id)}</span><span class="piece pb">${BoardView.pieceInner('q', 'b', id)}</span></div>`;
     if (tab === 'board') return `<div class="prev pb4 board-${id}"><i class="sq light"></i><i class="sq dark"></i><i class="sq dark"></i><i class="sq light"></i></div>`;
     if (tab === 'effect') return `<div class="prev fx-${id}">${{ manga: '💥', fire: '🔥', lightning: '⚡', stars: '🌟' }[id]}</div>`;
     return '<div class="prev">💬</div>';
