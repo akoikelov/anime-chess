@@ -871,3 +871,27 @@ body.pieces-anime .piece.pop, body.pieces-manas .piece.pop { animation: animeLan
 .lang-sw button { border: 0; border-radius: 999px; padding: 6px 12px; font: 700 14px/1 inherit; font-family: inherit; color: #fff; background: transparent; cursor: pointer; }
 .lang-sw button.on { background: linear-gradient(135deg, #ff7eb6, #8f7bff); box-shadow: 0 2px 8px #0005; }
 .name-card .lang-sw { margin: 0 auto 6px; }
+
+/* ---------- Инфоблок «Манас» ---------- */
+.manas-banner { display: flex; align-items: center; gap: 14px; width: 100%; margin: 16px 0 6px; padding: 12px 18px; border-radius: 18px; border: 2px solid #f2b63299; cursor: pointer; text-align: left; color: #fff; font-family: inherit;
+  background: linear-gradient(120deg, #c1121f55, #3a2a1e66 45%, #1d355766), repeating-linear-gradient(45deg, #ffffff08 0 8px, transparent 8px 16px); box-shadow: 0 8px 24px #0006, inset 0 0 20px #f2b63222; transition: transform .15s; }
+.manas-banner:hover { transform: translateY(-2px) scale(1.01); }
+.manas-banner .mb-art { display: flex; font-size: 64px; flex: none; }
+.manas-banner b { display: block; font-size: 18px; color: #ffd66b; }
+.manas-banner small { color: #ffffffcc; font-size: 14px; }
+.modal.wide, .modal-bg.wide .modal { max-width: 920px; width: calc(100vw - 24px); }
+.modal-bg.wide .modal { max-height: calc(100vh - 32px); overflow: auto; }
+.manas-info h2 { text-align: center; margin: 0 0 8px; color: #ffd66b; }
+.mi-intro { text-align: center; color: #ffffffdd; line-height: 1.45; margin: 0 auto 14px; max-width: 720px; }
+.mi-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mi-cols h3 { margin: 4px 0 8px; font-size: 16px; }
+.mi-card { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; margin-bottom: 8px; border-radius: 14px; text-align: left; }
+.mi-card.w { background: linear-gradient(120deg, #fff6e4, #f3e6cc); color: #3b2418; border: 2px solid #d6283955; }
+.mi-card.b { background: linear-gradient(120deg, #2a2234, #1a1422); color: #f0e8ff; border: 2px solid #e6394666; }
+.mi-art { font-size: 58px; flex: none; border-radius: 12px; padding: 2px; }
+.mi-card.w .mi-art { background: #ffffffaa; } .mi-card.b .mi-art { background: #ffffff14; }
+.mi-card b { font-size: 16px; } .mi-card i { font-style: normal; font-size: 12px; font-weight: 700; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: #d62839; color: #fff; }
+.mi-card.b i { background: #e63946; }
+.mi-card p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.35; }
+.mi-foot { text-align: center; margin: 10px 0 0; color: #ffd66b; font-weight: 700; }
+@media (max-width: 700px) { .mi-cols { grid-template-columns: 1fr; } .mi-art { font-size: 48px; } .manas-banner .mb-art { font-size: 48px; } }

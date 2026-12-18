@@ -319,6 +319,38 @@
     }
   }
 
+  /* ---------- Инфоблок: герои эпоса «Манас» ---------- */
+  const MANAS_INFO = {
+    w: [
+      ['k', 'Манас', 'Король', 'Великий богатырь, который объединил кыргызские племена. Сильный, смелый и справедливый. Как король в шахматах, он — сердце войска: пока стоит Манас, стоит и народ.'],
+      ['q', 'Каныкей', 'Ферзь', 'Мудрая и сильная жена Манаса. Сшила ему волшебный доспех и давала самые умные советы. Она — самая сильная фигура, ведь ум сильнее меча.'],
+      ['b', 'Бакай', 'Слон', 'Старый мудрец и главный советник Манаса. Видит далеко вперёд — как слон, который бьёт через всю доску по диагонали.'],
+      ['n', 'Ак-Кула', 'Конь', 'Верный белый конь Манаса, быстрый как ветер. Перепрыгивает любую преграду — совсем как шахматный конь.'],
+      ['r', 'Боз үй', 'Ладья', 'Юрта — дом кочевника и его крепость. Её можно быстро собрать и перевезти, а внутри всегда тепло. Крепкая, как ладья, которая прячет короля после рокировки.'],
+      ['p', 'Кырк чоро', 'Пешки', 'Сорок верных друзей-воинов Манаса. Каждый простой воин может стать героем — как пешка, которая дошла до конца доски и стала ферзём.']
+    ],
+    b: [
+      ['k', 'Конурбай', 'Король', 'Главный соперник Манаса — сильный и хитрый богатырь вражеского войска. Их поединок — одна из самых известных битв эпоса.'],
+      ['q', 'Сайкал', 'Ферзь', 'Отважная богатырша из вражеского стана. Не боялась выйти на поединок даже с самим Манасом.'],
+      ['b', 'Кара бакшы', 'Слон', 'Колдун вражеского войска: насылает бурю и туман. Нападает издалека и исподтишка — как слон по длинной диагонали.'],
+      ['n', 'Алгара', 'Конь', 'Боевой конь Конурбая — вороной и стремительный. Достойный соперник Ак-Кулы на скачках и в бою.'],
+      ['r', 'Жолой', 'Ладья', 'Великан-богатырь, сильный как гора, и большой любитель поесть! Медленный, но очень крепкий — настоящая ладья.'],
+      ['p', 'Калмак-жоокеры', 'Пешки', 'Воины вражеского войска. Их много, и каждый может пройти до конца доски.']
+    ]
+  };
+  function showManasInfo() {
+    const card = (col, [t, name, role, text]) => `<div class="mi-card ${col}"><div class="mi-art">${AnimePieces.svg(t, col, 'manas')}</div><div><b>${name}</b><i>${role}</i><p>${text}</p></div></div>`;
+    modal(`<div class="manas-info">
+      <h2>📜 Герои эпоса «Манас»</h2>
+      <p class="mi-intro">«Манас» — кыргызский героический эпос, один из самых длинных в мире: в нём около полумиллиона строк! Веками его пересказывали наизусть сказители-<b>манасчы</b>. Это история о том, как богатырь Манас объединил кыргызов и защищал свой народ.</p>
+      <div class="mi-cols">
+        <div><h3>⚪ Дружина Манаса</h3>${MANAS_INFO.w.map(x => card('w', x)).join('')}</div>
+        <div><h3>⚫ Противники</h3>${MANAS_INFO.b.map(x => card('b', x)).join('')}</div>
+      </div>
+      <p class="mi-foot">В шахматах, как и в эпосе, побеждает не только сила, но и ум. Уважай соперника и пожми ему руку после партии! 🤝</p>
+    </div>`, [{ label: 'Понятно! ⚔' }]).classList.add('wide');
+  }
+
   function modal(html, buttons) {
     const m = document.createElement('div');
     m.className = 'modal-bg';
@@ -1960,16 +1992,19 @@
         return `<div class="sitem ${on ? 'on' : ''}">${shopPreview(tab, it.id)}<b>${it.name}</b>
           ${on ? '<span class="tag">Надето ✓</span>' : owned ? `<button class="btn ghost small" data-eq="${it.id}">Надеть</button>` : `<button class="btn primary small" data-buy="${it.id}" data-p="${it.price}">🪙 ${it.price}</button>`}</div>`;
       }).join('')}</div>`;
+      if (tab === 'pieces') body += `<button class="manas-banner" id="manas-info"><span class="mb-art">${AnimePieces.svg('k', 'w', 'manas')}${AnimePieces.svg('k', 'b', 'manas')}</span><span><b>📜 Герои эпоса «Манас»</b><small>Кто такие фигуры набора «Манас 🏔» — нажми и узнай!</small></span></button>`;
     }
     shell('🛒 Магазин', showHome, `<div class="shop-top"><div class="coins big">🪙 ${S.coins || 0}</div><small class="muted">Монеты дают за уроки, задачи, победы, Колоссов и тренировку дня.</small></div>
       <div class="tabs">${tabs}</div>${body}`);
     app.querySelectorAll('.tab').forEach(b => b.onclick = () => showShop(b.dataset.t));
-    app.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { S.equip[tab] = b.dataset.eq; save(); applySkins(); showShop(tab); });
+    app.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => { S.equip[tab] = b.dataset.eq; save(); applySkins(); showShop(tab); if (b.dataset.eq === 'manas' && !S.seenManas) { S.seenManas = 1; save(); showManasInfo(); } });
+    const mi = $('#manas-info'); if (mi) mi.onclick = showManasInfo;
     app.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
       const price = +b.dataset.p;
       if ((S.coins || 0) < price) { toast('Не хватает монет 🪙 — реши ещё задач!'); shake(1); return; }
       S.coins -= price; S.owned[tab] = S.owned[tab] || {}; S.owned[tab][b.dataset.buy] = 1; S.equip[tab] = b.dataset.buy; save();
       applySkins(); sound('ach'); confetti(); unlock('shopper'); showShop(tab);
+      if (b.dataset.buy === 'manas' && !S.seenManas) { S.seenManas = 1; save(); setTimeout(showManasInfo, 500); }
     });
   }
   function shopPreview(tab, id) {
