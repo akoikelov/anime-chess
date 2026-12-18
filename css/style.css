@@ -761,3 +761,5 @@ body.pieces-stone .piece.crumble { animation: crumble .5s ease-in forwards; }
 @media (max-width: 420px) { .promo-btn { width: 70px; } .promo-btn span { font-size: 44px; } }
 .promo-modal .promo-row .promo-btn { height: auto; width: 84px; font-size: 16px; place-items: initial; justify-items: center; }
 @media (max-width: 700px) { .promo-modal .promo-row .promo-btn { width: 72px; } .promo-modal .promo-btn span { font-size: 46px; } }
+.vol-label { display: inline-flex; align-items: center; gap: 8px; background: var(--card2); border: 1px solid #ffffff22; border-radius: 999px; padding: 6px 14px; font-weight: 700; }
+.vol-label input { accent-color: #ff7eb6; width: 120px; }

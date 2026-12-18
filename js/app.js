@@ -386,6 +386,12 @@
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
+  function toggleMusic() {
+    S.settings.music = S.settings.music === false; save();
+    if (window.Music) Music.setEnabled(S.settings.music);
+    const b = $('#hdr-music'); if (b) b.textContent = S.settings.music ? '🎵' : '🔇';
+    toast(S.settings.music ? '🎵 Музыка включена' : '🔇 Музыка выключена');
+  }
   function apply3d() { document.body.classList.toggle('mode3d', !!S.settings.mode3d); }
   function toggle3d() {
     S.settings.mode3d = !S.settings.mode3d; save(); apply3d();
@@ -404,6 +410,7 @@
         ${back ? '<button class="btn ghost back">← Назад</button>' : '<div class="logo">♞ <span>Шахматная Стена</span></div>'}
         <div class="hdr-title">${title || ''}</div>
         <button class="btn ghost small hdr-3d ${S.settings.mode3d ? 'on' : ''}" id="hdr-3d" title="3D-режим с волшебством">🔮 3D</button>
+        <button class="btn ghost small" id="hdr-music" title="Музыка">${S.settings.music !== false ? '🎵' : '🔇'}</button>
         <button class="btn ghost small" id="hdr-voice" title="Голоса">${S.settings.voice ? '💬' : '🔕'}</button>
         <div id="hdr-player" class="hdr-player"></div>
       </header>
@@ -411,6 +418,7 @@
     if (back) $('.back').onclick = back;
     $('#hdr-player').onclick = () => showProfile();
     $('#hdr-3d').onclick = () => toggle3d();
+    $('#hdr-music').onclick = () => toggleMusic();
     $('#hdr-voice').onclick = () => {
       S.settings.voice = !S.settings.voice; save();
       $('#hdr-voice').textContent = S.settings.voice ? '💬' : '🔕';
@@ -1585,6 +1593,8 @@
         <h2>Настройки</h2>
         <div class="btnrow">
           <button class="btn ghost" id="s-voice">${S.settings.voice ? '💬 Аниме-голоса: вкл' : '🔕 Аниме-голоса: выкл'}</button>
+          <button class="btn ghost" id="s-music">${S.settings.music !== false ? '🎵 Музыка: вкл' : '🔇 Музыка: выкл'}</button>
+          <label class="vol-label">🔉 Громкость музыки <input type="range" id="s-vol" min="0" max="100" value="${Math.round((S.settings.musicVol ?? .5) * 100)}"></label>
           <button class="btn ghost" id="s-3d">${S.settings.mode3d ? '🔮 3D-режим: вкл' : '🔮 3D-режим: выкл'}</button>
           <button class="btn ghost" id="s-sound">${S.settings.sound ? '🔊 Звук включён' : '🔇 Звук выключен'}</button>
           <button class="btn primary" id="s-custom">🖼 Мои персонажи</button>
@@ -1595,6 +1605,8 @@
       </div>`);
     $('#s-voice').onclick = () => { S.settings.voice = !S.settings.voice; save(); showProfile(); if (S.settings.voice) blipFor('Голоса включены! Вперёд!', 'hikari'); };
     $('#s-3d').onclick = () => { toggle3d(); showProfile(); };
+    $('#s-music').onclick = () => { toggleMusic(); showProfile(); };
+    $('#s-vol').oninput = (e) => { S.settings.musicVol = e.target.value / 100; save(); if (window.Music) Music.setVolume(S.settings.musicVol); };
     $('#s-sound').onclick = () => { S.settings.sound = !S.settings.sound; save(); showProfile(); };
     $('#s-custom').onclick = showCustomize; $('#s-parents').onclick = showParents;
     $('#s-name').onclick = () => { const n = prompt('Новое имя:', S.name); if (n && n.trim()) { S.name = n.trim().slice(0, 20); save(); showProfile(); } };
@@ -2417,7 +2429,16 @@
   const ROUTE_KEY = 'skyboard-route-v1';
   const setRoute = r => { try { localStorage.setItem(ROUTE_KEY, JSON.stringify(r)); } catch (e) { /* ignore */ } };
   const getRoute = () => { try { return JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null'); } catch (e) { return null; } };
-  const screenWrap = (name, fn, mk) => function () { const r = mk ? mk.apply(null, arguments) : { s: name }; if (r) setRoute(r); return fn.apply(this, arguments); };
+  const TRACK_OF = { home: 'calm', story: 'calm', puzzles: 'calm', openings: 'calm', play: 'calm', profile: 'calm', museum: 'focus', endgames: 'calm', parents: 'calm',
+    famous: 'calm', blitz: 'battle', bosses: 'boss', tournament: 'boss', custom: 'calm', shop: 'calm', puzzle: 'focus', opening: 'focus', endgame: 'focus',
+    famousgame: 'focus', game: 'battle', bossfight: 'boss', blitzrun: 'battle', puzzleset: 'focus' };
+  const trackFor = (name, args) => name === 'node' ? (args[1] && args[1].type === 'battle' ? 'battle' : 'focus') : TRACK_OF[name];
+  const screenWrap = (name, fn, mk) => function () {
+    const r = mk ? mk.apply(null, arguments) : { s: name };
+    if (r) setRoute(r);
+    if (window.Music) { const t = trackFor(name, arguments); if (t) Music.play(t); }
+    return fn.apply(this, arguments);
+  };
   showHome = screenWrap('home', showHome); showStory = screenWrap('story', showStory); showPuzzleSets = screenWrap('puzzles', showPuzzleSets);
   showOpenings = screenWrap('openings', showOpenings); showPlaySetup = screenWrap('play', showPlaySetup); showProfile = screenWrap('profile', showProfile);
   showMuseum = screenWrap('museum', showMuseum); showEndgames = screenWrap('endgames', showEndgames); showParents = screenWrap('parents', showParents);
@@ -2429,6 +2450,9 @@
   playOpening = screenWrap('opening', playOpening, (id, mode, opts) => opts && opts.campaign ? null : { s: 'opening', id, mode });
   playEndgame = screenWrap('endgame', playEndgame, E => ({ s: 'endgame', id: E.id }));
   playFamous = screenWrap('famousgame', playFamous, g => ({ s: 'famousgame', id: g.id }));
+  bossFight = screenWrap('bossfight', bossFight, () => null);
+  startBlitz = screenWrap('blitzrun', startBlitz, () => null);
+  showPuzzleSet = screenWrap('puzzleset', showPuzzleSet, () => null);
   startGameNow = screenWrap('game', startGameNow, o => o.tournament ? { s: 'tournament' } : { s: 'game', moves: o.resume || [],
     o: { opponent: o.opponent, level: o.level, color: o.color, hotseat: !!o.hotseat, battle: o.battle ? { c: o.battle.chapter.id, n: o.battle.node.id } : null } });
   function saveGameProgress() {
@@ -2478,6 +2502,7 @@
   }
 
   // старт
+  if (window.Music) { Music.setVolume(S.settings.musicVol ?? .5); Music.setEnabled(S.settings.music !== false); }
   apply3d();
   petals();
   if (!restoreRoute()) showHome();
