@@ -121,9 +121,8 @@
   }
   function sqCenter(sq) {
     const bv = window.__bv;
-    const el = bv && bv.grid.querySelector(`[data-sq="${sq}"]`);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
+    const r = bv && bv.sqRect(sq);
+    if (!r) return null;
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
   }
   function particlesAt(sq, colors, n) {
@@ -194,9 +193,8 @@
   }
   function burstAt(sq, text, kind) {
     const bv = window.__bv;
-    const sqEl = bv && bv.grid.querySelector(`[data-sq="${sq}"]`);
-    if (!sqEl) return;
-    const r = sqEl.getBoundingClientRect();
+    const r = bv && bv.sqRect(sq);
+    if (!r) return;
     const b = document.createElement('div');
     b.className = 'burst ' + kind;
     b.innerHTML = `<span>${text}</span>`;
@@ -424,12 +422,26 @@
     const b = $('#hdr-music'); if (b) b.textContent = S.settings.music ? '🎵' : '🔇';
     toast(S.settings.music ? '🎵 Музыка включена' : '🔇 Музыка выключена');
   }
-  function apply3d() { document.body.classList.toggle('mode3d', !!S.settings.mode3d); }
+  const real3dOk = () => !!(window.Board3D && Board3D.supported);
+  function apply3d() {
+    if (S.settings.real3d && !real3dOk()) S.settings.real3d = false;
+    document.body.classList.toggle('mode3d', !!S.settings.mode3d && !S.settings.real3d);
+    if (window.Board3D) Board3D.setOn(!!S.settings.real3d);
+  }
+  const label3d = () => S.settings.real3d ? '🏯 3D+' : '🔮 3D';
+  // кнопка 3D по кругу: обычная доска → 3D-магия → настоящий 3D → обычная
   function toggle3d() {
-    S.settings.mode3d = !S.settings.mode3d; save(); apply3d();
-    const b = $('#hdr-3d'); if (b) b.classList.toggle('on', S.settings.mode3d);
+    if (S.settings.real3d) { S.settings.real3d = false; S.settings.mode3d = false; }
+    else if (S.settings.mode3d && real3dOk()) { S.settings.mode3d = false; S.settings.real3d = true; }
+    else S.settings.mode3d = !S.settings.mode3d;
+    save(); apply3d();
+    const b = $('#hdr-3d'); if (b) { b.classList.toggle('on', !!(S.settings.mode3d || S.settings.real3d)); b.textContent = label3d(); }
     if (window.__bv && window.__bv.chess) window.__bv.render();
-    if (S.settings.mode3d) {
+    if (S.settings.real3d) {
+      const sp = document.createElement('div'); sp.className = 'magic-splash'; sp.innerHTML = '<i></i><b>🏯 Настоящий 3D!</b>';
+      document.body.appendChild(sp); setTimeout(() => sp.remove(), 1200);
+      sound('level');
+    } else if (S.settings.mode3d) {
       const sp = document.createElement('div'); sp.className = 'magic-splash'; sp.innerHTML = '<i></i><b>🔮 3D-магия!</b>';
       document.body.appendChild(sp); setTimeout(() => sp.remove(), 1200);
       sound('level'); unlock('magic3d');
@@ -441,7 +453,7 @@
       <header class="hdr">
         ${back ? '<button class="btn ghost back">← Назад</button>' : '<div class="logo">♞ <span>Шахматная Стена</span></div>'}
         <div class="hdr-title">${title || ''}</div>
-        <button class="btn ghost small hdr-3d ${S.settings.mode3d ? 'on' : ''}" id="hdr-3d" title="3D-режим с волшебством">🔮 3D</button>
+        <button class="btn ghost small hdr-3d ${S.settings.mode3d || S.settings.real3d ? 'on' : ''}" id="hdr-3d" title="3D-режим с волшебством">${label3d()}</button>
         <button class="btn ghost small" id="hdr-music" title="Музыка">${S.settings.music === true ? '🎵' : '🔇'}</button>
         <button class="btn ghost small" id="hdr-voice" title="Голоса">${S.settings.voice ? '💬' : '🔕'}</button>
         <div id="hdr-player" class="hdr-player"></div>
@@ -1663,7 +1675,7 @@
           <label class="vol-label">🔉 Громкость музыки <input type="range" id="s-vol" min="0" max="100" value="${Math.round((S.settings.musicVol ?? .3) * 100)}"></label>
           <button class="btn ghost" id="s-weather">${S.settings.weather === false ? '🌤 Погода: выкл' : '🌨 Погода на доске: вкл'}</button>
           <button class="btn ghost" id="s-danger">${S.settings.danger === false ? '⚠ Подсветка опасности: выкл' : '⚠ Подсветка опасности: вкл'}</button>
-          <button class="btn ghost" id="s-3d">${S.settings.mode3d ? '🔮 3D-режим: вкл' : '🔮 3D-режим: выкл'}</button>
+          <button class="btn ghost" id="s-3d">${S.settings.real3d ? '🏯 3D-режим: настоящий' : S.settings.mode3d ? '🔮 3D-режим: вкл' : '🔮 3D-режим: выкл'}</button>
           <button class="btn ghost" id="s-sound">${S.settings.sound ? '🔊 Звук включён' : '🔇 Звук выключен'}</button>
           <button class="btn primary" id="s-custom">🖼 Мои персонажи</button>
           <button class="btn ghost" id="s-parents">👨‍👩‍👦 Отчёт для родителей</button>

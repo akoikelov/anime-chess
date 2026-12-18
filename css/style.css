@@ -895,3 +895,11 @@ body.pieces-anime .piece.pop, body.pieces-manas .piece.pop { animation: animeLan
 .mi-card p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.35; }
 .mi-foot { text-align: center; margin: 10px 0 0; color: #ffd66b; font-weight: 700; }
 @media (max-width: 700px) { .mi-cols { grid-template-columns: 1fr; } .mi-art { font-size: 48px; } .manas-banner .mb-art { font-size: 48px; } }
+
+/* ---------- Настоящий 3D (WebGL) ---------- */
+body.real3d .board-wrap { background: none; box-shadow: none; padding: 0; border-radius: 18px; overflow: visible; }
+body.real3d .board-wrap > .board, body.real3d .board-wrap > .arrows, body.real3d .board-wrap > canvas.weather,
+body.real3d .board-wrap > .magic-base, body.real3d .board-wrap > .magic-dust { visibility: hidden; }
+canvas.b3d { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 6; border-radius: 18px; display: block; touch-action: manipulation; cursor: pointer; box-shadow: 0 20px 60px #000a, 0 0 0 1px #ffffff22; }
+body.real3d.weather-snow .board-wrap::before { display: none; }
+body.real3d .board-wrap { aspect-ratio: 5 / 4; }

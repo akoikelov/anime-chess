@@ -142,6 +142,7 @@
           setTimeout(() => { pe.style.zIndex = ''; pe.style.transition = ''; }, 300);
         }
       }
+      if (global.Board3D && Board3D.on) Board3D.sync(this);
       this.noAnim = false;
       this.popSq = null;
       this._renderArrows();
@@ -166,10 +167,28 @@
       }
       return out;
     }
-    _center(sq) {
+    // экранный прямоугольник клетки (в настоящем 3D — проекция с камеры)
+    sqRect(sq) {
+      const r3 = global.Board3D && Board3D.on && Board3D.rect(this, sq);
+      if (r3) return r3;
       const e = this.grid.querySelector(`.sq[data-sq="${sq}"]`);
-      if (!e) return null;
-      const r = e.getBoundingClientRect();
+      return e ? e.getBoundingClientRect() : null;
+    }
+    // нажатие на клетку без перетаскивания (используется 3D-доской)
+    tapSquare(sq) {
+      if (!this.opts.interactive || !this.chess || this.busy) return;
+      const p = this.chess.board[sq];
+      if (this.selected !== null && this.selected !== sq) {
+        const ok = this.chess.moves({ square: this.selected }).some(m => m.to === sq);
+        if (ok) { this._tryMove(this.selected, sq); return; }
+      }
+      if (p && Chess.colorOf(p) === this.chess.turn && this.canMove(sq)) {
+        this.selected = this.selected === sq ? null : sq; this.render();
+      } else if (this.selected !== null) { this.selected = null; this.render(); }
+    }
+    _center(sq) {
+      const r = this.sqRect(sq);
+      if (!r) return null;
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
     }
     _fx(html, ms) {
@@ -363,6 +382,7 @@
     }
 
     flash(sq, kind) {
+      if (global.Board3D && Board3D.flash(this, sq, kind)) return;
       const n = this.grid.querySelector(`[data-sq="${sq}"]`);
       if (!n) return;
       n.classList.add(kind === 'good' ? 'flash-good' : 'flash-bad');
@@ -393,7 +413,7 @@
         return sqEl ? +sqEl.dataset.sq : null;
       };
       this.el.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.promo')) return;
+        if (e.target.closest('.promo') || e.target.classList.contains('b3d')) return;
         if (document.body.classList.contains('mode3d')) {
           let q = '';
           for (let i = 0; i < 7; i++) { const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 25; q += `<i class="spark tap" style="left:${e.clientX}px;top:${e.clientY}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px"></i>`; }
