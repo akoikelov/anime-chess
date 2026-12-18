@@ -143,11 +143,72 @@
       `<path d="M50 4 L50 -2" stroke="${c.gold}" stroke-width="3"/><path d="M50 -2 Q42 -4 40 6 Q46 2 50 -2 Q54 -10 62 -6 Q56 -2 50 -2 Z" fill="${c.trim}" ${st(c)} stroke-width="1.4"/>`
   };
 
+  /* ---------- Чёрные в «Манасе»: противники из эпоса ---------- */
+  const ETEAM = { skin: '#e8c0a2', hair: '#120c08', hair2: '#3a2a1e', cloth: '#241d2e', cloth2: '#1a1422', felt: '#2f2740', trim: '#e63946', gold: '#c9a227', cape: '#6a040f', eye: '#ff2d55', eye2: '#ffb3c1', line: '#0b0710', base: '#241d2e', metal: '#4a4458', horse: '#2a2234', mane: '#0e0a14', gem: '#b5179e' };
+  const horned = c => `<path d="M31 26 Q16 20 18 2 Q25 14 37 19 Z M69 26 Q84 20 82 2 Q75 14 63 19 Z" fill="${c.gold}" ${st(c)}/>` +
+    `<path d="M29 39 Q28 15 50 5 Q72 15 71 39 Q60 31 50 32 Q40 31 29 39 Z" fill="${c.metal}" ${st(c)}/>` +
+    `<path d="M30 34 Q50 26 70 34" fill="none" stroke="${c.trim}" stroke-width="3.6"/>` +
+    `<path d="M50 5 L50 -6" stroke="${c.line}" stroke-width="2.6"/><path d="M50 -6 Q44 0 46 8 Q50 2 54 8 Q56 0 50 -6 Z" fill="${c.trim}" ${st(c)} stroke-width="1.4"/>`;
+  const EPARTS = {
+    // калмак-жоокер: острый шлем, копьё с красным флажком
+    p: (c, t) => `<g transform="translate(8 14) scale(.84)">` +
+      `<path d="M80 96 L80 14" stroke="${c.line}" stroke-width="3.2" stroke-linecap="round"/><path d="M80 2 L85 14 L75 14 Z" fill="${c.metal}" ${st(c)}/>` +
+      `<path d="M80 16 L92 20 L80 25 Z" fill="${c.trim}" ${st(c)} stroke-width="1.6"/>` +
+      base(c) + body(c) + face(c, t) +
+      `<path d="M29 40 Q30 14 50 2 Q70 14 71 40 Q60 32 50 33 Q40 32 29 40 Z" fill="${c.metal}" ${st(c)}/>` +
+      `<path d="M29 40 Q50 31 71 40 L72 46 Q50 37 28 46 Z" fill="${c.felt}" ${st(c)} stroke-width="1.8"/>` +
+      `<path d="M50 2 L50 -6" stroke="${c.line}" stroke-width="2.4"/><circle cx="50" cy="-7" r="2.6" fill="${c.trim}"/></g>`,
+
+    // Алгара — конь Конурбая, в боевой маске
+    n: (c, t) => MPARTS.n(c, 'b') +
+      `<path d="M28 22 L44 17 L49 29 L38 38 L27 32 Z" fill="${c.metal}" ${st(c)} stroke-width="1.8"/>` +
+      `<path d="M34 22 L30 8 L40 19 Z" fill="${c.gold}" ${st(c)} stroke-width="1.6"/>` +
+      `<ellipse cx="38" cy="33" rx="4.4" ry="5.6" fill="${c.eye}" stroke="${c.line}" stroke-width="1.8"/><circle cx="36.6" cy="31" r="1.8" fill="#fff"/>` +
+      `<path d="M31 26 L43 30" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>`,
+
+    // кара бакшы — колдун вражеской армии
+    b: (c, t) => `<path d="M83 95 L84 40" stroke="${c.hair2}" stroke-width="3.6" stroke-linecap="round"/>` +
+      `<circle cx="84" cy="36" r="7" fill="${c.gem}" opacity=".35"/><circle cx="84" cy="36" r="4.6" fill="${c.gem}" ${st(c)}/><circle cx="82.6" cy="34.4" r="1.5" fill="#fff"/>` +
+      base(c) + body(c, c.cloth2) + face(c, t) +
+      `<path d="M44 57 Q38 60 36 70 M56 57 Q62 60 64 70" fill="none" stroke="${c.hair}" stroke-width="2.4" stroke-linecap="round"/>` +
+      `<path d="M31 33 Q32 6 56 -6 Q50 8 69 33 Z" fill="${c.felt}" ${st(c)}/>` +
+      `<path d="M31 33 Q50 27 69 33 L69 38 Q50 32 31 38 Z" fill="${c.trim}" ${st(c)} stroke-width="1.8"/>` +
+      `<circle cx="50" cy="20" r="3.4" fill="${c.gem}" ${st(c)} stroke-width="1.4"/>`,
+
+    // Жолой — великан
+    r: (c, t) => `<path d="M84 95 L77 44" stroke="${c.hair2}" stroke-width="5" stroke-linecap="round"/><ellipse cx="76" cy="40" rx="8" ry="11" fill="${c.hair2}" ${st(c)}/>` +
+      `<path d="M71 35 l-4 -2 M82 33 l4 -3 M73 47 l-4 2 M83 46 l4 2" stroke="${c.line}" stroke-width="2.4" stroke-linecap="round"/>` +
+      base(c) + `<ellipse cx="48" cy="74" rx="31" ry="23" fill="${c.cloth}" ${st(c)}/>` +
+      `<path d="M19 76 Q48 84 77 76" fill="none" stroke="${c.trim}" stroke-width="4"/>` + `<circle cx="48" cy="80" r="4" fill="${c.gold}" ${st(c)} stroke-width="1.6"/>` +
+      `<circle cx="20" cy="70" r="6" fill="${c.skin}" ${st(c)}/><circle cx="76" cy="66" r="6" fill="${c.skin}" ${st(c)}/>` +
+      `<g transform="translate(48 40) scale(.86) translate(-50 -45)">` + face(c, t) +
+      `<path d="M33 54 Q36 74 50 76 Q64 74 67 54 Q58 62 50 60 Q42 62 33 54 Z" fill="${c.hair}" ${st(c)}/>` +
+      `<path d="M28 34 Q30 14 50 12 Q70 14 72 34 Z" fill="${c.felt}" ${st(c)}/>` +
+      `<path d="M25 38 Q24 28 32 30 Q40 25 50 28 Q60 25 68 30 Q76 28 75 38 Q50 32 25 38 Z" fill="#5b4636" ${st(c)}/></g>`,
+
+    // Сайкал — богатырша
+    q: (c, t) => `<path d="M27 50 Q22 72 26 90 M73 50 Q78 72 74 90" fill="none" stroke="${c.hair}" stroke-width="4.4" stroke-linecap="round"/>` +
+      `<circle cx="26" cy="91" r="2.4" fill="${c.trim}"/><circle cx="74" cy="91" r="2.4" fill="${c.trim}"/>` +
+      `<path d="M14 95 L22 30" stroke="${c.line}" stroke-width="3" stroke-linecap="round"/><path d="M22 18 L26 31 L18 30 Z" fill="${c.metal}" ${st(c)}/>` +
+      base(c) + body(c) + `<path d="M40 66 L60 66 L58 82 Q50 86 42 82 Z" fill="${c.metal}" ${st(c)} stroke-width="1.8"/>` +
+      face(c, t) + bangs(c) +
+      `<path d="M58 16 Q66 -2 88 -8 M42 16 Q34 -2 12 -8" fill="none" stroke="${c.line}" stroke-width="5" stroke-linecap="round"/><path d="M58 16 Q66 -2 88 -8 M42 16 Q34 -2 12 -8" fill="none" stroke="${c.trim}" stroke-width="2.6" stroke-linecap="round"/>` +
+      `<path d="M32 33 Q33 10 50 6 Q67 10 68 33 Q50 26 32 33 Z" fill="${c.metal}" ${st(c)}/>` +
+      `<path d="M33 30 Q50 24 67 30" fill="none" stroke="${c.gold}" stroke-width="3"/><circle cx="50" cy="16" r="3" fill="${c.gem}" ${st(c)} stroke-width="1.4"/>`,
+
+    // Конурбай — главный враг Манаса
+    k: (c, t) => `<path d="M20 95 Q22 64 36 60 L64 60 Q78 64 80 95 Z" fill="${c.cape}" ${st(c)}/>` +
+      base(c) + body(c) + `<path d="M38 66 L62 66 L60 86 Q50 90 40 86 Z" fill="${c.metal}" ${st(c)} stroke-width="1.8"/>` +
+      `<path d="M44 72 L56 72 M44 78 L56 78" stroke="${c.gold}" stroke-width="2"/>` +
+      face(c, t) + horned(c)
+  };
+
   function svg(type, color, set) {
     const col = color === 'b' ? 'b' : 'w';
     const manas = set === 'manas';
-    const c = (manas ? MTEAM : TEAM)[col];
-    return `<svg class="anime-svg" viewBox="${manas ? '0 -14 100 114' : '0 -3 100 103'}" aria-hidden="true">${(manas ? MPARTS : PARTS)[type](c, col)}</svg>`;
+    const c = manas ? (col === 'b' ? ETEAM : MTEAM.w) : TEAM[col];
+    const parts = manas ? (col === 'b' ? EPARTS : MPARTS) : PARTS;
+    return `<svg class="anime-svg" viewBox="${manas ? '0 -14 100 114' : '0 -3 100 103'}" aria-hidden="true">${parts[type](c, col)}</svg>`;
   }
   global.AnimePieces = { svg };
 })(window);
