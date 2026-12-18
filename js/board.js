@@ -116,7 +116,10 @@
         const pe = this.grid.querySelector(`.piece[data-sq="${this.popSq}"]`);
         const fromEl = this.grid.querySelector(`.sq[data-sq="${this.last[0]}"]`);
         const toEl = this.grid.querySelector(`.sq[data-sq="${this.popSq}"]`);
-        if (pe && fromEl && toEl) {
+        const kind = (ch.board[this.popSq] || '').toLowerCase();
+        if (pe && fromEl && toEl && pe.animate && (kind === 'n' || kind === 'q' || kind === 'r')) {
+          this._move3d(pe, fromEl, toEl, kind, Chess.colorOf(ch.board[this.popSq]) === 'w');
+        } else if (pe && fromEl && toEl) {
           pe.classList.remove('pop');
           pe.style.transition = 'none';
           pe.style.translate = `${fromEl.offsetLeft - toEl.offsetLeft}px ${fromEl.offsetTop - toEl.offsetTop}px 30px`;
@@ -191,6 +194,51 @@
       if (!r) return null;
       return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
     }
+    // 🔮 3D (CSS): конь крутится в прыжке, ферзь и ладья проходят через портал
+    _move3d(pe, fromEl, toEl, kind, white) {
+      const dx = fromEl.offsetLeft - toEl.offsetLeft, dy = fromEl.offsetTop - toEl.offsetTop;
+      pe.classList.remove('pop'); pe.style.zIndex = 6;
+      // слой эффектов в плоскости доски: не пропадает при перерисовке клеток
+      const layer = this.el, ctr = el => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2];
+      const spark = (host, x, y, z, delay, color) => {
+        const [cx, cy] = ctr(host);
+        const b = document.createElement('i'); b.className = 'spark3d';
+        b.style.cssText = `left:${cx}px;top:${cy}px;--x:${x}px;--y:${y}px;--z:${z}px;--c:${color};animation-delay:${delay}ms`;
+        layer.appendChild(b); setTimeout(() => b.remove(), delay + 900);
+      };
+      if (kind === 'n') {
+        const D = 760, col = white ? '#ffd36e' : '#c77dff';
+        pe.animate([
+          { translate: `${dx}px ${dy}px 30px`, transform: 'rotateY(0deg) rotateZ(0deg)' },
+          { translate: `${dx * .5}px ${dy * .5}px 170px`, transform: 'rotateY(360deg) rotateZ(14deg)', offset: .5 },
+          { translate: '0 -6% 0', transform: 'rotateY(720deg) rotateZ(0deg)' }
+        ], { duration: D, easing: 'cubic-bezier(.45,.05,.4,1)' });
+        for (let i = 0; i <= 14; i++) {
+          const t = i / 14, a = t * 18, r = 18;
+          spark(toEl, dx * (1 - t) + Math.cos(a) * r, dy * (1 - t) + Math.sin(a) * r, 40 + Math.sin(Math.PI * t) * 150, t * D, col);
+        }
+        setTimeout(() => { for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; spark(toEl, Math.cos(a) * 30, Math.sin(a) * 30, 20, 0, col); } }, D - 40);
+        setTimeout(() => { pe.style.zIndex = ''; }, D + 20);
+        return;
+      }
+      const D = 1050, pc = kind === 'q' ? (white ? '#ff7ad9' : '#b06bff') : (white ? '#5ee7ff' : '#7a5cff');
+      const portal = (host, delay, life) => setTimeout(() => {
+        const [cx, cy] = ctr(host), w = host.offsetWidth * 1.6;
+        const p = document.createElement('div'); p.className = 'portal3d'; p.style.setProperty('--pc', pc); p.style.animationDuration = life + 'ms';
+        p.style.cssText += `;left:${cx - w / 2}px;top:${cy - w / 2}px;width:${w}px;height:${w}px`;
+        p.innerHTML = '<i></i><b></b>'; layer.appendChild(p); setTimeout(() => p.remove(), life);
+        for (let i = 0; i < 8; i++) spark(host, (Math.random() - .5) * 40, (Math.random() - .5) * 40, 10 + Math.random() * 60, Math.random() * life * .6, pc);
+      }, delay);
+      portal(fromEl, 0, 620); portal(toEl, 380, 680);
+      pe.animate([
+        { translate: `${dx}px ${dy}px 30px`, transform: 'rotateY(0deg) scale(1)', opacity: 1, filter: 'brightness(1)' },
+        { translate: `${dx}px ${dy}px 0px`, transform: 'rotateY(540deg) scale(.08)', opacity: 0, filter: `brightness(2.5) drop-shadow(0 0 12px ${pc})`, offset: .42 },
+        { translate: '0 0 0', transform: 'rotateY(-540deg) scale(.08)', opacity: 0, filter: `brightness(2.5) drop-shadow(0 0 12px ${pc})`, offset: .55 },
+        { translate: '0 -6% 0', transform: 'rotateY(0deg) scale(1)', opacity: 1, filter: 'brightness(1)' }
+      ], { duration: D, easing: 'ease-in-out' });
+      setTimeout(() => { pe.style.zIndex = ''; }, D + 20);
+    }
+
     _fx(html, ms) {
       const layer = document.createElement('div'); layer.className = 'spell-layer';
       layer.innerHTML = html; document.body.appendChild(layer);

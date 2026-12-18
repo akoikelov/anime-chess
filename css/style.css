@@ -916,3 +916,16 @@ body.real3d .stage { grid-template-columns: minmax(300px, 1fr) minmax(260px, 380
 .cam3d label { display: grid; gap: 4px; color: #fff; font-size: 14px; font-weight: 700; }
 .cam3d input[type=range] { width: 100%; accent-color: #ff9ed2; }
 .cam3d-reset { margin-top: 2px; padding: 7px 10px; border-radius: 10px; border: 1px solid #ffffff44; background: #ffffff1a; color: #fff; font-weight: 700; cursor: pointer; }
+
+/* ---------- 🔮 3D (CSS): искры и порталы ---------- */
+.spark3d { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; pointer-events: none; z-index: 7;
+  background: #fff; box-shadow: 0 0 8px var(--c), 0 0 14px var(--c); opacity: 0;
+  translate: var(--x) var(--y) var(--z); animation: spark3d .8s ease-out both; }
+@keyframes spark3d { 0% { opacity: 1; scale: 1.4; } 100% { opacity: 0; scale: .2; translate: var(--x) calc(var(--y) - 10px) calc(var(--z) + 40px); } }
+.portal3d { position: absolute; pointer-events: none; z-index: 4; translate: 0 0 2px; border-radius: 50%; animation: portal3d 1s ease-in-out both; }
+.portal3d i { position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent, var(--pc), transparent 30%, var(--pc) 50%, transparent 65%, var(--pc) 85%, transparent);
+  -webkit-mask: radial-gradient(circle, #000 20%, #0008 55%, transparent 70%); mask: radial-gradient(circle, #000 20%, #0008 55%, transparent 70%);
+  animation: spin .5s linear infinite; }
+.portal3d b { position: absolute; inset: 12%; border-radius: 50%; border: 4px solid var(--pc); box-shadow: 0 0 14px var(--pc), 0 0 30px var(--pc), inset 0 0 18px var(--pc); background: radial-gradient(circle, #fff 0, var(--pc) 25%, #0000 65%); }
+@keyframes portal3d { 0% { scale: 0; opacity: 0; } 20% { scale: 1.05; opacity: 1; } 80% { scale: 1; opacity: 1; } 100% { scale: 0; opacity: 0; } }
