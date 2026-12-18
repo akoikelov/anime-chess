@@ -4,8 +4,9 @@
   const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   // содержимое фигуры: символ или аниме-SVG (набор «Аниме-отряд»)
   function pieceInner(t, color, set) {
-    const anime = set ? set === 'anime' : document.body.classList.contains('pieces-anime');
-    return anime && global.AnimePieces ? global.AnimePieces.svg(t, color) : GLYPH[t] + '&#xFE0E;';
+    const b = document.body.classList;
+    const s = set || (b.contains('pieces-anime') ? 'anime' : b.contains('pieces-manas') ? 'manas' : '');
+    return (s === 'anime' || s === 'manas') && global.AnimePieces ? global.AnimePieces.svg(t, color, s) : GLYPH[t] + '&#xFE0E;';
   }
   const FILES = 'abcdefgh';
 

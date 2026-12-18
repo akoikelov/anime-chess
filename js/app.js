@@ -1916,7 +1916,7 @@
   /* ---------- 4–5. Магазин, скины, карточки ---------- */
   const SHOP = {
     pieces: { title: 'Фигуры', items: [
-      { id: 'classic', name: 'Классика', price: 0 }, { id: 'stone', name: 'Живой камень ⚔', price: 0 }, { id: 'anime', name: 'Аниме-отряд ✨', price: 0 }, { id: 'neon', name: 'Неон', price: 120 }, { id: 'fire', name: 'Огненные', price: 180 },
+      { id: 'classic', name: 'Классика', price: 0 }, { id: 'stone', name: 'Живой камень ⚔', price: 0 }, { id: 'anime', name: 'Аниме-отряд ✨', price: 0 }, { id: 'manas', name: 'Манас 🏔', price: 0 }, { id: 'neon', name: 'Неон', price: 120 }, { id: 'fire', name: 'Огненные', price: 180 },
       { id: 'ice', name: 'Ледяные', price: 180 }, { id: 'gold', name: 'Золотые', price: 300 }, { id: 'shadow', name: 'Теневые', price: 400 }] },
     board: { title: 'Доски', items: [
       { id: 'lavender', name: 'Лаванда', price: 0 }, { id: 'sakura', name: 'Сакура', price: 100 }, { id: 'ocean', name: 'Океан', price: 100 },
