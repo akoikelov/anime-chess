@@ -716,3 +716,23 @@ body.pieces-stone .piece.crumble { animation: crumble .5s ease-in forwards; }
   mask: radial-gradient(transparent 15%, #000 20%, transparent 70%); -webkit-mask: radial-gradient(transparent 15%, #000 20%, transparent 70%); animation: crackA .5s ease-out both; }
 @keyframes crackA { 0% { transform: scale(.3) rotate(0); opacity: 1; } 100% { transform: scale(1.4) rotate(25deg); opacity: 0; } }
 .spell-layer .stone-word { color: #f2eee4; text-shadow: 0 3px 0 #5d5648, 0 0 16px #000a, 0 0 30px #ffb34788; letter-spacing: 2px; }
+
+/* ===== Экскурсия для новичков ===== */
+.tour-btn { margin-top: 10px; }
+.tour { position: fixed; inset: 0; z-index: 120; }
+.tour-hole { position: fixed; border-radius: 18px; box-shadow: 0 0 0 9999px #0d0620cc, 0 0 0 3px #ffd36e, 0 0 30px 6px #ffd36e88; transition: all .35s cubic-bezier(.3, 1.2, .5, 1); cursor: pointer; animation: holePulse 1.6s ease-in-out infinite; }
+.tour-hole.none { left: 50%; top: 50%; width: 0; height: 0; }
+@keyframes holePulse { 50% { box-shadow: 0 0 0 9999px #0d0620cc, 0 0 0 4px #ffd36e, 0 0 44px 12px #ffd36eaa; } }
+.tour-card { position: fixed; width: min(440px, calc(100vw - 20px)); display: grid; grid-template-columns: 72px 1fr; gap: 12px; padding: 14px 16px; border-radius: 20px;
+  background: linear-gradient(160deg, #2c1856, #1b1035); border: 2px solid var(--c); box-shadow: 0 16px 50px #000a, 0 0 24px color-mix(in srgb, var(--c), transparent 50%);
+  transition: top .35s cubic-bezier(.3, 1.2, .5, 1), left .35s cubic-bezier(.3, 1.2, .5, 1); animation: tourIn .3s ease-out; }
+@keyframes tourIn { from { transform: scale(.85); opacity: 0; } }
+.tour-ava svg, .tour-ava img { width: 72px; height: 72px; border-radius: 50%; background: #ffffff14; }
+.tour-name { color: var(--c); font-weight: 900; }
+.tour-text { margin: 4px 0 10px; line-height: 1.4; }
+.tour-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tour-dots { display: flex; gap: 4px; flex-wrap: wrap; max-width: 140px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: #ffffff33; }
+.tour-dots i.done { background: #ffffff88; } .tour-dots i.on { background: #ffd36e; box-shadow: 0 0 6px #ffd36e; }
+.tour-btns { display: flex; gap: 6px; margin-left: auto; }
+@media (max-width: 700px) { .tour-card { grid-template-columns: 52px 1fr; } .tour-ava svg, .tour-ava img { width: 52px; height: 52px; } .tour-text { font-size: 15px; } }

@@ -450,7 +450,78 @@
     $('#m-openings').onclick = showOpenings;
     $('#m-play').onclick = showPlaySetup;
     $('#m-profile').onclick = showProfile;
+    const hero = app.querySelector('.hero-text');
+    if (hero) { const tb = document.createElement('button'); tb.className = 'btn ghost small tour-btn'; tb.id = 'go-tour'; tb.textContent = '🧭 Экскурсия по игре'; tb.onclick = () => startTour(); hero.appendChild(tb); }
+    if (!S.seenTour) setTimeout(() => { if ($('#go-tour')) startTour(); }, 900);
   }
+
+  /* ==================== Экскурсия для новичков ==================== */
+  const TOUR = [
+    { sel: null, who: 'hikari', text: 'Привет, {name}! Я Хикари, разведчица Стены. Давай я быстро покажу, что тут есть. Это займёт минуту!' },
+    { sel: '#go-story', who: 'hikari', text: '<b>Сюжет</b> — главное приключение. Наставники учат стратегии, а в конце каждой главы тебя ждёт битва. Эта кнопка продолжает историю с того места, где ты остановился.' },
+    { sel: '.daily', who: 'gensai', text: '<b>Тренировка дня</b>: 3 задачи, 1 дебют и 1 партия. Выполняй каждый день — растёт серия 🔥 и дают монеты. Пропустишь день — серия сгорит!' },
+    { sel: '#m-openings', who: 'sora', text: '<b>Дебюты</b> — как правильно начинать партию. 10 дебютов: сначала учишь ходы с объяснениями, потом проверяешь себя.' },
+    { sel: '#m-puzzles', who: 'jin', text: '<b>Задачи</b> — больше двух тысяч! Мат в 1, мат в 2, вилки, комбинации. Решаешь без ошибок — растёт серия и комбо.' },
+    { sel: '#m-play', who: 'kira', text: '<b>Партия</b> — сыграй против меня и других героев. Есть уровни сложности, игра вдвоём на одном экране и <b>турнир</b> на кубок.' },
+    { sel: '#x-boss', who: 'kage', text: '<b>Колоссы</b> — боссы с полоской здоровья. Каждая решённая задача — удар по Колоссу!' },
+    { sel: '#x-blitz', who: 'kira', text: '<b>На время</b> — 3 минуты, реши как можно больше задач и попади в таблицу рекордов.' },
+    { sel: '#x-famous', who: 'gensai', text: '<b>Гроссмейстеры</b> — знаменитые партии мастеров. Угадывай их ходы и учись думать как чемпион.' },
+    { sel: '#x-museum', who: 'gensai', text: '<b>Музей ошибок</b> — сюда сами попадают твои ошибки из партий. Исправь каждую дважды — и больше её не повторишь.' },
+    { sel: '#x-endgame', who: 'jin', text: '<b>Эндшпили</b> — как добить соперника в конце партии: мат ладьёй, оппозиция, правило квадрата.' },
+    { sel: '#x-shop', who: 'hikari', text: '<b>Магазин</b>: за монеты покупай фигуры, доски, эффекты и собирай карточки героев. Попробуй бесплатные фигуры «Живой камень ⚔»!' },
+    { sel: '#hdr-3d', who: 'sora', text: '<b>🔮 3D</b> — включает объёмную доску с волшебством: молнии, порталы, звездопад. Работает везде!' },
+    { sel: '#hdr-player', who: 'hikari', text: 'Здесь твой <b>уровень, опыт и монеты</b>. Нажми — откроется профиль с достижениями и настройками.' },
+    { sel: '#x-parents', who: 'sora', text: 'А это <b>для родителей</b>: отчёт, сколько ты занимался и какие темы получаются лучше всего.' },
+    { sel: '#go-story', who: 'hikari', text: 'Вот и всё! Начни с сюжета — я буду рядом. Экскурсию можно повторить кнопкой «🧭 Экскурсия по игре». Вперёд, герой! ⚔' }
+  ];
+  function startTour(i) {
+    i = i || 0;
+    const old = document.querySelector('.tour'); if (old) old.remove();
+    if (i >= TOUR.length) { endTour(true); return; }
+    const st = TOUR[i];
+    const el = st.sel ? $(st.sel) : null;
+    if (st.sel && !el) return startTour(i + 1);
+    const T = document.createElement('div'); T.className = 'tour';
+    T.innerHTML = `<div class="tour-hole ${el ? '' : 'none'}"></div>
+      <div class="tour-card" style="--c:${CHARACTERS[st.who].color}">
+        <div class="tour-ava">${Avatar.render(st.who, { size: 72 })}</div>
+        <div class="tour-body"><div class="tour-name">${CHARACTERS[st.who].name}</div><div class="tour-text">${st.text.replace('{name}', esc(S.name || 'герой'))}</div>
+        <div class="tour-foot"><span class="tour-dots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'done' : ''}"></i>`).join('')}</span>
+          <span class="tour-btns">${i ? '<button class="btn ghost small" id="t-prev">←</button>' : ''}<button class="btn ghost small" id="t-skip">Пропустить</button><button class="btn primary small" id="t-next">${i === TOUR.length - 1 ? 'Начать! ⚔' : 'Дальше →'}</button></span></div></div></div>`;
+    document.body.appendChild(T);
+    blipFor(st.text, st.who);
+    const hole = T.querySelector('.tour-hole'), card = T.querySelector('.tour-card');
+    const place = () => {
+      if (!document.body.contains(T)) return;
+      const vw = innerWidth, vh = innerHeight;
+      if (!el) { card.style.left = Math.max(10, (vw - card.offsetWidth) / 2) + 'px'; card.style.top = Math.max(10, (vh - card.offsetHeight) / 2) + 'px'; return; }
+      const r = el.getBoundingClientRect(), pad = 8;
+      Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+      const below = r.bottom + 16 + card.offsetHeight < vh;
+      const top = below ? r.bottom + 16 : Math.max(10, r.top - 16 - card.offsetHeight);
+      const left = Math.min(Math.max(10, r.left + r.width / 2 - card.offsetWidth / 2), vw - card.offsetWidth - 10);
+      card.style.top = top + 'px'; card.style.left = left + 'px';
+    };
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.top < 70 || r.bottom > innerHeight - 220) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(place, 450); }
+    }
+    place(); setTimeout(place, 60);
+    T._place = place;
+    T.querySelector('#t-next').onclick = () => startTour(i + 1);
+    T.querySelector('#t-skip').onclick = () => endTour(false);
+    const pv = T.querySelector('#t-prev'); if (pv) pv.onclick = () => startTour(i - 1);
+    hole.onclick = () => startTour(i + 1);
+  }
+  function endTour(done) {
+    const t = document.querySelector('.tour'); if (t) t.remove();
+    const first = !S.seenTour;
+    S.seenTour = 1; save();
+    if (done && first) { addXP(20, 'экскурсия'); addCoins(30); confetti(); unlock('tour'); }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  addEventListener('resize', () => { const t = document.querySelector('.tour'); if (t && t._place) t._place(); });
+  addEventListener('scroll', () => { const t = document.querySelector('.tour'); if (t && t._place) t._place(); }, { passive: true });
 
   function askName() {
     app.innerHTML = `<div class="name-screen">
@@ -2236,5 +2307,5 @@
   apply3d();
   petals();
   showHome();
-  window.__skyboard = { state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
+  window.__skyboard = { startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
 })();
