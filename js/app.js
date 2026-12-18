@@ -461,9 +461,21 @@
     $('#m-play').onclick = showPlaySetup;
     $('#m-profile').onclick = showProfile;
     const hero = app.querySelector('.hero-text');
-    if (hero) { const tb = document.createElement('button'); tb.className = 'btn ghost small tour-btn'; tb.id = 'go-tour'; tb.textContent = '🧭 Экскурсия по игре'; tb.onclick = () => startTour(); hero.appendChild(tb); }
+    if (hero) { const tb = document.createElement('button'); tb.className = 'btn ghost small tour-btn'; tb.id = 'go-tour'; tb.textContent = '🧭 Экскурсия по игре'; tb.onclick = () => startTour(); hero.appendChild(tb); hero.insertAdjacentHTML('beforeend', langSwitch()); }
     if (!S.seenTour) setTimeout(() => { if ($('#go-tour')) startTour(); }, 900);
   }
+
+  /* ---------- Язык интерфейса: RU / KG ---------- */
+  function langSwitch() {
+    const L = (window.I18N && I18N.lang) || 'ru';
+    return `<div class="lang-sw" title="Язык / Тил"><button data-lang="ru" class="${L === 'ru' ? 'on' : ''}">🇷🇺 Русский</button><button data-lang="kg" class="${L === 'kg' ? 'on' : ''}">🇰🇬 Кыргызча</button></div>`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-lang]');
+    if (!b || !window.I18N || b.dataset.lang === I18N.lang) return;
+    saveGameProgress && saveGameProgress();
+    I18N.set(b.dataset.lang);
+  });
 
   /* ==================== Управление голосом ==================== */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -589,7 +601,7 @@
     T.innerHTML = `<div class="tour-hole ${el ? '' : 'none'}"></div>
       <div class="tour-card" style="--c:${CHARACTERS[st.who].color}">
         <div class="tour-ava">${Avatar.render(st.who, { size: 72 })}</div>
-        <div class="tour-body"><div class="tour-name">${CHARACTERS[st.who].name}</div><div class="tour-text">${st.text.replace('{name}', esc(S.name || 'герой'))}</div>
+        <div class="tour-body"><div class="tour-name">${CHARACTERS[st.who].name}</div><div class="tour-text">${(window.I18N ? I18N.t(st.text) : st.text).replace('{name}', esc(S.name || 'герой'))}</div>
         <div class="tour-foot"><span class="tour-dots">${TOUR.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'done' : ''}"></i>`).join('')}</span>
           <span class="tour-btns">${i ? '<button class="btn ghost small" id="t-prev">←</button>' : ''}<button class="btn ghost small" id="t-skip">Пропустить</button><button class="btn primary small" id="t-next">${i === TOUR.length - 1 ? 'Начать! ⚔' : 'Дальше →'}</button></span></div></div></div>`;
     document.body.appendChild(T);
@@ -632,6 +644,7 @@
       <div class="name-card">
         ${Avatar.render('hikari', { size: 180 })}
         <h1>Шахматная Стена</h1>
+        ${langSwitch()}
         <p>Как тебя зовут, новобранец?</p>
         <input id="nm" maxlength="20" placeholder="Твоё имя" autofocus>
         <p class="muted">Ты уже знаешь, как ходят фигуры?</p>
@@ -1612,6 +1625,7 @@
         <div class="ranks">${RANKS.map((r, i) => `<span class="${i + 1 <= lvl ? 'got' : ''}">${i + 1}. ${r}</span>`).join('')}</div>
         <h2>Настройки</h2>
         <div class="btnrow">
+          ${langSwitch()}
           <button class="btn ghost" id="s-voice">${S.settings.voice ? '💬 Аниме-голоса: вкл' : '🔕 Аниме-голоса: выкл'}</button>
           <button class="btn ghost" id="s-music">${S.settings.music === true ? '🎵 Музыка: вкл' : '🔇 Музыка: выкл'}</button>
           <label class="vol-label">🔉 Громкость музыки <input type="range" id="s-vol" min="0" max="100" value="${Math.round((S.settings.musicVol ?? .3) * 100)}"></label>
@@ -2706,5 +2720,5 @@
   apply3d();
   petals();
   if (!restoreRoute()) showHome();
-  window.__skyboard = { petReact, applyWeather, showPet, gen960, feedPet, getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
+  window.__skyboard = { petReact, applyWeather, showPet, gen960, feedPet, getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd, showPuzzleSets, showPlaySetup, showProfile, showFamous, showBlitzMenu, showBosses, showTournament, showShop, showCustomize, showHome };
 })();

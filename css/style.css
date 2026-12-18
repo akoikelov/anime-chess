@@ -865,3 +865,9 @@ body.pieces-anime .piece.pop { animation: animeLand .35s ease-out; }
 @keyframes animeLand { 0% { transform: translateY(-14%) scale(.9, 1.1); } 60% { transform: scale(1.12, .9); } 100% { transform: none; } }
 .promo-btn span .anime-svg { margin: auto; }
 .board .piece .anime-svg { width: 1.2em; height: 1.2em; }
+
+/* ---------- Переключатель языка ---------- */
+.lang-sw { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #ffffff14; border: 1px solid #ffffff22; margin: 8px 6px 0; vertical-align: middle; }
+.lang-sw button { border: 0; border-radius: 999px; padding: 6px 12px; font: 700 14px/1 inherit; font-family: inherit; color: #fff; background: transparent; cursor: pointer; }
+.lang-sw button.on { background: linear-gradient(135deg, #ff7eb6, #8f7bff); box-shadow: 0 2px 8px #0005; }
+.name-card .lang-sw { margin: 0 auto 6px; }
