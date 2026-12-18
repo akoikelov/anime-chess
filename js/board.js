@@ -19,12 +19,14 @@
       this.onUserMove = null;
       this.canMove = () => true;
       this.el.classList.add('board-wrap');
-      this.el.innerHTML = '<div class="magic-base"><i></i><i></i></div><div class="board"></div><svg class="arrows" viewBox="0 0 800 800"></svg><div class="magic-dust">' + '<b></b>'.repeat(14) + '</div><div class="promo hidden"></div>';
+      this.dangerFor = null;
+      this.el.innerHTML = '<div class="magic-base"><i></i><i></i></div><div class="board"></div><canvas class="weather"></canvas><svg class="arrows" viewBox="0 0 800 800"></svg><div class="magic-dust">' + '<b></b>'.repeat(14) + '</div><div class="promo hidden"></div>';
       this.el.querySelectorAll('.magic-dust b').forEach(b => {
         b.style.left = (Math.random() * 100) + '%'; b.style.top = (Math.random() * 100) + '%';
         b.style.animationDelay = (-Math.random() * 6) + 's'; b.style.animationDuration = (4 + Math.random() * 4) + 's';
       });
       this.prevBoard = null;
+      this._registerWeather();
       this.grid = this.el.querySelector('.board');
       this.svg = this.el.querySelector('.arrows');
       this.promoEl = this.el.querySelector('.promo');
@@ -56,6 +58,7 @@
         for (const m of c2.moves({ square: s })) dots.add(m.to);
       }
       const checkSq = ch.inCheck() ? ch.kingSq(ch.turn) : -1;
+      const danger = this._danger(ch);
       let html = '';
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
@@ -67,6 +70,7 @@
           if (this.hint && this.hint.includes(sq)) cls.push('hint');
           if (this.marks.includes(sq)) cls.push('mark');
           if (sq === checkSq) cls.push('check');
+          if (danger.has(sq)) cls.push('danger');
           const p = ch.board[sq];
           let inner = '';
           if (this.stars.has(sq)) inner += '<span class="star">★</span>';
@@ -137,6 +141,25 @@
       this._renderArrows();
     }
 
+    // фигуры под ударом: атакованы и не защищены, или атакованы пешкой
+    _danger(ch) {
+      const out = new Set();
+      const col = this.dangerFor === 'turn' ? ch.turn : this.dangerFor;
+      if (!col || !ch.attacked) return out;
+      const them = col === 'w' ? 'b' : 'w';
+      for (let sq = 0; sq < 64; sq++) {
+        const p = ch.board[sq];
+        if (!p || Chess.colorOf(p) !== col || p.toLowerCase() === 'k') continue;
+        if (!ch.attacked(sq, them)) continue;
+        let byPawn = false;
+        if (p.toLowerCase() !== 'p') {
+          const f = sq & 7, dir = col === 'w' ? -8 : 8, ep = col === 'w' ? 'p' : 'P';
+          for (const df of [-1, 1]) { const t = sq + dir + df; if (f + df >= 0 && f + df <= 7 && t >= 0 && t < 64 && ch.board[t] === ep) byPawn = true; }
+        }
+        if (byPawn || !ch.attacked(sq, col)) out.add(sq);
+      }
+      return out;
+    }
     _center(sq) {
       const e = this.grid.querySelector(`.sq[data-sq="${sq}"]`);
       if (!e) return null;
@@ -446,6 +469,64 @@
       M.querySelectorAll('button').forEach(b => b.onclick = () => { M.remove(); cb(b.dataset.p); });
     }
   }
+
+  /* ---------- Погода на доске ---------- */
+  BoardView.weather = 'none';
+  const WX = {
+    snow: { n: 46, make: (w, h) => ({ x: Math.random() * w, y: Math.random() * h, r: 1.5 + Math.random() * 3, vy: .35 + Math.random() * .7, vx: (Math.random() - .5) * .4, ph: Math.random() * 6 }) },
+    sakura: { n: 22, make: (w, h) => ({ x: Math.random() * w, y: Math.random() * h, r: 4 + Math.random() * 4, vy: .5 + Math.random() * .6, vx: .3 + Math.random() * .5, ph: Math.random() * 6, rot: Math.random() * 6 }) },
+    leaves: { n: 18, make: (w, h) => ({ x: Math.random() * w, y: Math.random() * h, r: 5 + Math.random() * 4, vy: .6 + Math.random() * .7, vx: (Math.random() - .3) * .8, ph: Math.random() * 6, rot: Math.random() * 6, c: ['#ff9f43', '#ee5a24', '#f6b93b', '#c0392b'][Math.floor(Math.random() * 4)] }) },
+    fireflies: { n: 16, make: (w, h) => ({ x: Math.random() * w, y: Math.random() * h, r: 2 + Math.random() * 2, vx: (Math.random() - .5) * .6, vy: (Math.random() - .5) * .6, ph: Math.random() * 6 }) },
+    rain: { n: 70, make: (w, h) => ({ x: Math.random() * w * 1.2, y: Math.random() * h, l: 10 + Math.random() * 14, vy: 7 + Math.random() * 5 }) }
+  };
+  let flash = 0;
+  function drawWeather(bv, t) {
+    const cv = bv.el.querySelector('canvas.weather');
+    if (!cv) return;
+    const kind = BoardView.weather;
+    const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, global.devicePixelRatio || 1);
+    if (!w || !h) return;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    if (!WX[kind]) { bv._wx = null; return; }
+    if (!bv._wx || bv._wxKind !== kind) { bv._wx = Array.from({ length: WX[kind].n }, () => WX[kind].make(w, h)); bv._wxKind = kind; }
+    for (const p of bv._wx) {
+      if (kind === 'snow') {
+        p.y += p.vy; p.x += p.vx + Math.sin(t / 900 + p.ph) * .3;
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
+      } else if (kind === 'sakura' || kind === 'leaves') {
+        p.y += p.vy; p.x += p.vx + Math.sin(t / 700 + p.ph) * .5; p.rot += .02;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.abs(Math.sin(t / 500 + p.ph)) * .6 + .4);
+        g.fillStyle = kind === 'sakura' ? 'rgba(255,170,205,.9)' : p.c;
+        g.beginPath(); g.ellipse(0, 0, p.r, p.r * .6, 0, 0, 7); g.fill(); g.restore();
+      } else if (kind === 'fireflies') {
+        p.x += p.vx + Math.sin(t / 1200 + p.ph) * .4; p.y += p.vy + Math.cos(t / 1300 + p.ph) * .4;
+        if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1;
+        const a = .4 + .6 * Math.abs(Math.sin(t / 600 + p.ph));
+        const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
+        gr.addColorStop(0, `rgba(255,245,150,${a})`); gr.addColorStop(1, 'rgba(255,245,150,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, p.r * 5, 0, 7); g.fill();
+      } else if (kind === 'rain') {
+        p.y += p.vy; p.x -= p.vy * .25;
+        g.strokeStyle = 'rgba(170,200,255,.55)'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + p.l * .25, p.y - p.l); g.stroke();
+      }
+      if (p.y > h + 12) { p.y = -12; p.x = Math.random() * w * (kind === 'rain' ? 1.2 : 1); }
+      if (p.x > w + 12) p.x = -12; if (p.x < -12 && kind !== 'rain') p.x = w + 12;
+    }
+    if (kind === 'rain') {
+      if (Math.random() < .0025) flash = 1;
+      if (flash > 0) { g.fillStyle = `rgba(230,235,255,${flash * .55})`; g.fillRect(0, 0, w, h); flash -= .06; }
+    }
+  }
+  const boards = new Set();
+  BoardView.prototype._registerWeather = function () { boards.add(this); };
+  function loop(t) {
+    for (const bv of boards) { if (!document.body.contains(bv.el)) { boards.delete(bv); continue; } drawWeather(bv, t); }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
 
   BoardView.GLYPH = GLYPH;
   global.BoardView = BoardView;

@@ -1171,6 +1171,8 @@
     });
     bv.setOrientation(hs ? 'w' : player);
     bv.canMove = sq => !over && !bv.busy && ch.turn === player && Chess.colorOf(ch.board[sq]) === player;
+    if (S.settings.danger !== false) bv.dangerFor = hs ? 'turn' : player;
+    addPetBuddy();
     bv.setChess(ch);
     say(hs ? 'Игра вдвоём! Я буду подсказывать обоим. Ходят белые!' : LINES.start[o.opponent]);
     let over = false, analysis = null, hintsUsed = 0, castled = false, promoted = false;
@@ -1215,7 +1217,7 @@
       say(LINES[r][o.opponent], r === 'win' ? 'good' : r === 'lose' ? 'bad' : '');
       const reason = { mate: 'Мат!', stalemate: 'Пат.', material: 'Недостаточно материала.', fifty: 'Правило 50 ходов.', repetition: 'Троекратное повторение.', resign: 'Сдача.' }[res.reason] || '';
       const xp = r === 'win' ? 40 * o.level + (o.battle ? 100 : 0) : r === 'draw' ? 15 * o.level : 5;
-      if (r === 'win') { sound('win'); confetti(); } else if (r === 'lose') sound('lose');
+      if (r === 'win') { sound('win'); confetti(); petReact('win'); } else if (r === 'lose') { sound('lose'); petReact('sad'); } else petReact('ok');
       setTimeout(() => {
         addXP(xp, r === 'win' ? 'победа' : r === 'draw' ? 'ничья' : 'опыт');
         const title = r === 'win' ? '🏆 Победа!' : r === 'lose' ? 'Поражение' : 'Ничья';
@@ -1261,7 +1263,9 @@
         bv.last = [m.from, m.to]; bv.popSq = m.to; bv.hint = null; bv.arrows = [];
         moveSound(m, ch);
         renderMoves(); bv.render();
-        if (ch.inCheck()) say(LINES.givecheck[o.opponent]);
+        if (ch.inCheck()) { say(LINES.givecheck[o.opponent]); petReact('scared', 'Шах! Спасай короля!'); }
+        else if (m.captured) petReact('scared', 'Ой! Нашу фигуру съели!');
+        else if (Math.random() < .15) petReact('ok');
         const st = ch.status();
         if (st) return finish(st);
         analyseForPlayer();
@@ -1287,12 +1291,13 @@
         const loss = pre.best.score - (sc === undefined ? pre.best.score : sc);
         if (loss >= 250 && pre.best.score > -5000) {
           if (!hs) museumAdd(fenBefore, m.uci, m.san, pre, o.opponent);
+          petReact('scared');
           coach(`<b>⚠ Осторожно!</b> Кажется, этот ход что-то теряет. <button class="btn small" id="c-undo">↶ Вернуть</button>`);
           const u = $('#c-undo'); if (u) u.onclick = () => { $('#g-undo').click(); };
         } else if (pre.best.score > 50000 && sc !== undefined && sc > 50000) {
-          coach('🔥 Ты нашёл матовую атаку!');
+          coach('🔥 Ты нашёл матовую атаку!'); petReact('happy', 'Мат близко! Добивай! 🔥');
         } else if (m.captured && loss < 50) {
-          coach(rnd(['Хороший размен!', 'Фигура забрана! 💪', 'Отличный удар!']));
+          coach(rnd(['Хороший размен!', 'Фигура забрана! 💪', 'Отличный удар!'])); petReact('happy');
         } else if (!m.castle) coach('');
       }
       if (!hs) {
@@ -1610,6 +1615,8 @@
           <button class="btn ghost" id="s-voice">${S.settings.voice ? '💬 Аниме-голоса: вкл' : '🔕 Аниме-голоса: выкл'}</button>
           <button class="btn ghost" id="s-music">${S.settings.music === true ? '🎵 Музыка: вкл' : '🔇 Музыка: выкл'}</button>
           <label class="vol-label">🔉 Громкость музыки <input type="range" id="s-vol" min="0" max="100" value="${Math.round((S.settings.musicVol ?? .3) * 100)}"></label>
+          <button class="btn ghost" id="s-weather">${S.settings.weather === false ? '🌤 Погода: выкл' : '🌨 Погода на доске: вкл'}</button>
+          <button class="btn ghost" id="s-danger">${S.settings.danger === false ? '⚠ Подсветка опасности: выкл' : '⚠ Подсветка опасности: вкл'}</button>
           <button class="btn ghost" id="s-3d">${S.settings.mode3d ? '🔮 3D-режим: вкл' : '🔮 3D-режим: выкл'}</button>
           <button class="btn ghost" id="s-sound">${S.settings.sound ? '🔊 Звук включён' : '🔇 Звук выключен'}</button>
           <button class="btn primary" id="s-custom">🖼 Мои персонажи</button>
@@ -1620,6 +1627,8 @@
       </div>`);
     $('#s-voice').onclick = () => { S.settings.voice = !S.settings.voice; save(); showProfile(); if (S.settings.voice) blipFor('Голоса включены! Вперёд!', 'hikari'); };
     $('#s-3d').onclick = () => { toggle3d(); showProfile(); };
+    $('#s-weather').onclick = () => { S.settings.weather = S.settings.weather === false; save(); applyWeather(); showProfile(); };
+    $('#s-danger').onclick = () => { S.settings.danger = S.settings.danger === false; save(); showProfile(); };
     $('#s-music').onclick = () => { toggleMusic(); showProfile(); };
     $('#s-vol').oninput = (e) => { S.settings.musicVol = e.target.value / 100; save(); if (window.Music) Music.setVolume(S.settings.musicVol); };
     $('#s-sound').onclick = () => { S.settings.sound = !S.settings.sound; save(); showProfile(); };
@@ -2171,6 +2180,42 @@
     return `${row}/pppppppp/8/8/8/8/PPPPPPPP/${row.toUpperCase()} w - - 0 1`;
   }
 
+  /* ---------- Дракончик у доски ---------- */
+  const BUDDY = {
+    happy: ['Ура! Отличный ход! 🔥', 'Р-р-р! Так их!', 'Ты лучший!', 'Вот это удар!'],
+    scared: ['Ой-ой! Осторожно! 😱', 'Там опасно!', 'Проверь фигуры!', 'Я боюсь...'],
+    win: ['ПОБЕДА! Я горжусь тобой! 🎉', 'Мы сделали это!'],
+    sad: ['Ничего, в следующий раз победим! 💪', 'Я всё равно в тебя верю!'],
+    ok: ['Думай, думай...', 'Я болею за тебя!', 'Смотри на все шахи и взятия!', 'Хм-м... интересно!']
+  };
+  function addPetBuddy() {
+    if (!S.pet || S.settings.buddy === false) return;
+    const col = app.querySelector('.board-col'); if (!col) return;
+    const d = document.createElement('div'); d.className = 'pet-buddy'; d.id = 'pet-buddy';
+    d.innerHTML = `<div class="pb-say" id="pb-say"></div><div class="pb-ava">${Dragon.render(S.pet, { size: 90, mood: petMood() === 'sad' ? 'ok' : 'happy' })}</div>`;
+    d.onclick = () => petReact('happy', rnd(['Я тут! 🐉', 'Вперёд, ' + esc(S.name) + '!', 'Мы команда!']));
+    col.appendChild(d);
+    setTimeout(() => petReact('ok', esc(S.pet.name) + ' болеет за тебя! 🐉'), 900);
+  }
+  let buddyT = null;
+  function petReact(kind, text) {
+    const d = $('#pet-buddy'); if (!d || !S.pet) return;
+    d.classList.remove('happy', 'scared', 'win', 'sad', 'ok'); void d.offsetWidth; d.classList.add(kind);
+    const av = d.querySelector('.pb-ava');
+    if (av && (kind === 'sad' || kind === 'happy' || kind === 'win')) av.innerHTML = Dragon.render(S.pet, { size: 90, mood: kind === 'sad' ? 'sad' : 'happy' });
+    const b = $('#pb-say'); b.textContent = text || rnd(BUDDY[kind] || BUDDY.ok); b.classList.add('show');
+    clearTimeout(buddyT); buddyT = setTimeout(() => { b.classList.remove('show'); if (av && kind === 'sad') av.innerHTML = Dragon.render(S.pet, { size: 90, mood: 'ok' }); }, 2600);
+  }
+
+  /* ---------- Погода ---------- */
+  function seasonWeather() { const m = new Date().getMonth() + 1; return m === 12 || m <= 2 ? 'snow' : m <= 5 ? 'sakura' : m <= 8 ? 'fireflies' : 'leaves'; }
+  function applyWeather(kind) {
+    const k = S.settings.weather === false ? 'none' : (kind || seasonWeather());
+    if (window.BoardView) BoardView.weather = k;
+    document.body.className = document.body.className.split(' ').filter(c => !/^weather-/.test(c)).join(' ');
+    document.body.classList.add('weather-' + k);
+  }
+
   /* ---------- Питомец-дракончик ---------- */
   const PET_FOOD = { puzzle: 1, lesson: 3, opening: 2, endgame: 3, museum: 2, blitz_hit: 1, boss_hit: 1, tournament_game: 1 };
   function petMood() {
@@ -2588,6 +2633,7 @@
     const r = mk ? mk.apply(null, arguments) : { s: name };
     if (r) setRoute(r);
     if (window.Music) { const t = trackFor(name, arguments); if (t) Music.play(t); }
+    applyWeather(name === 'bossfight' ? 'rain' : null);
     return fn.apply(this, arguments);
   };
   showHome = screenWrap('home', showHome); showStory = screenWrap('story', showStory); showPuzzleSets = screenWrap('puzzles', showPuzzleSets);
@@ -2655,9 +2701,10 @@
   }
 
   // старт
+  applyWeather();
   if (window.Music) { Music.setVolume(S.settings.musicVol ?? .3); Music.setEnabled(S.settings.music === true); }
   apply3d();
   petals();
   if (!restoreRoute()) showHome();
-  window.__skyboard = { showPet, gen960, feedPet, getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
+  window.__skyboard = { petReact, applyWeather, showPet, gen960, feedPet, getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
 })();
