@@ -387,7 +387,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
   function toggleMusic() {
-    S.settings.music = S.settings.music === false; save();
+    S.settings.music = S.settings.music !== true; save();
     if (window.Music) Music.setEnabled(S.settings.music);
     const b = $('#hdr-music'); if (b) b.textContent = S.settings.music ? '🎵' : '🔇';
     toast(S.settings.music ? '🎵 Музыка включена' : '🔇 Музыка выключена');
@@ -410,7 +410,7 @@
         ${back ? '<button class="btn ghost back">← Назад</button>' : '<div class="logo">♞ <span>Шахматная Стена</span></div>'}
         <div class="hdr-title">${title || ''}</div>
         <button class="btn ghost small hdr-3d ${S.settings.mode3d ? 'on' : ''}" id="hdr-3d" title="3D-режим с волшебством">🔮 3D</button>
-        <button class="btn ghost small" id="hdr-music" title="Музыка">${S.settings.music !== false ? '🎵' : '🔇'}</button>
+        <button class="btn ghost small" id="hdr-music" title="Музыка">${S.settings.music === true ? '🎵' : '🔇'}</button>
         <button class="btn ghost small" id="hdr-voice" title="Голоса">${S.settings.voice ? '💬' : '🔕'}</button>
         <div id="hdr-player" class="hdr-player"></div>
       </header>
@@ -1593,8 +1593,8 @@
         <h2>Настройки</h2>
         <div class="btnrow">
           <button class="btn ghost" id="s-voice">${S.settings.voice ? '💬 Аниме-голоса: вкл' : '🔕 Аниме-голоса: выкл'}</button>
-          <button class="btn ghost" id="s-music">${S.settings.music !== false ? '🎵 Музыка: вкл' : '🔇 Музыка: выкл'}</button>
-          <label class="vol-label">🔉 Громкость музыки <input type="range" id="s-vol" min="0" max="100" value="${Math.round((S.settings.musicVol ?? .5) * 100)}"></label>
+          <button class="btn ghost" id="s-music">${S.settings.music === true ? '🎵 Музыка: вкл' : '🔇 Музыка: выкл'}</button>
+          <label class="vol-label">🔉 Громкость музыки <input type="range" id="s-vol" min="0" max="100" value="${Math.round((S.settings.musicVol ?? .3) * 100)}"></label>
           <button class="btn ghost" id="s-3d">${S.settings.mode3d ? '🔮 3D-режим: вкл' : '🔮 3D-режим: выкл'}</button>
           <button class="btn ghost" id="s-sound">${S.settings.sound ? '🔊 Звук включён' : '🔇 Звук выключен'}</button>
           <button class="btn primary" id="s-custom">🖼 Мои персонажи</button>
@@ -2502,7 +2502,7 @@
   }
 
   // старт
-  if (window.Music) { Music.setVolume(S.settings.musicVol ?? .5); Music.setEnabled(S.settings.music !== false); }
+  if (window.Music) { Music.setVolume(S.settings.musicVol ?? .3); Music.setEnabled(S.settings.music === true); }
   apply3d();
   petals();
   if (!restoreRoute()) showHome();
