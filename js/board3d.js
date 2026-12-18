@@ -385,11 +385,11 @@
     const sideM = new T.MeshStandardMaterial({ map: side, roughness: .5 });
     const frame = mesh(new T.BoxGeometry(9.5, .5, 9.5), [sideM, sideM, new T.MeshStandardMaterial({ map: top, roughness: .45 }), dark, sideM, sideM], 0, -.3, 0);
     boardGroup.add(frame);
-    const L = [marble('#f4ede0', '#c9b79a', 1), marble('#f1e9da', '#cdbb9c', 2)], D = [marble('#23356a', '#d9b25a', 3), marble('#273a72', '#e2bf6a', 4)];
+    const L = [marble('#cfa774', '#a67c4c', 1), marble('#d3ab78', '#a98050', 2)], D = [marble('#4a73b8', '#9fc0f0', 3), marble('#4d76bc', '#a8c6f2', 4)];
     const sqGeo = new T.BoxGeometry(1, .1, 1);
     for (let sq = 0; sq < 64; sq++) {
       const light = ((sq >> 3) + (sq & 7)) % 2 === 0;
-      const m = new T.Mesh(sqGeo, new T.MeshStandardMaterial({ map: (light ? L : D)[sq % 2], roughness: .18, metalness: .05 }));
+      const m = new T.Mesh(sqGeo, new T.MeshStandardMaterial({ map: (light ? L : D)[sq % 2], roughness: .38, metalness: .02 }));
       m.receiveShadow = true; m.userData.sq = sq; m.position.y = -.05;
       boardGroup.add(m); m.name = 'sq' + sq;
     }
@@ -418,9 +418,10 @@
     if (c.width !== Math.round(w * R.getPixelRatio()) || c.height !== Math.round(h * R.getPixelRatio())) R.setSize(w, h, false);
     camera.aspect = w / h;
     // камера: доска целиком влезает по ширине
-    const dist = Math.max(12.8, (camera.aspect < 1.1 ? 16 : 16.8) / camera.aspect);
-    const up = camera.aspect < 1.1 ? .72 : .6; camera.position.set(0, dist * up, dist * Math.sqrt(1 - up * up) + .4);
-    camera.lookAt(0, .35, .55);
+    // камера высоко и сбоку под углом — видно всю доску
+    const dist = Math.max(15, 15 / camera.aspect), up = .8;
+    camera.position.set(dist * .15, dist * up, Math.sqrt(1 - up * up - .0225) * dist + .6);
+    camera.lookAt(0, 0, .3);
     camera.updateProjectionMatrix();
   }
 
@@ -698,7 +699,7 @@
     pa.needsUpdate = true;
     // камера: плавный заезд и лёгкое покачивание
     const base = camera.position.clone();
-    if (intro > 0) { intro = Math.max(0, intro - dt * .9); const k = ease(intro); camera.position.y += k * 6; camera.position.z += k * 3; camera.lookAt(0, .35, .55); }
+    if (intro > 0) { intro = Math.max(0, intro - dt * .9); const k = ease(intro); camera.position.y += k * 6; camera.position.z += k * 3; camera.lookAt(0, 0, .3); }
     camera.position.x += Math.sin(t * .3) * .12;
     if (shake > 0) { camera.position.x += (Math.random() - .5) * shake; camera.position.y += (Math.random() - .5) * shake; shake = Math.max(0, shake - dt * 1.2); }
     R.render(scene, camera);
