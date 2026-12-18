@@ -82,7 +82,25 @@
       }
     } catch (e) { /* без звука */ }
   }
+  // звуки каменных фигур: глухой удар и треск камня (шум)
+  function stoneSound(kind, big) {
+    if (!S.settings.sound) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime;
+      const thump = (f, d, v) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .45, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(actx.destination); o.start(t); o.stop(t + d + .02); };
+      const noise = (d, v, fc) => { const len = Math.floor(actx.sampleRate * d), buf = actx.createBuffer(1, len, actx.sampleRate), ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+        const src = actx.createBufferSource(), fl = actx.createBiquadFilter(), g = actx.createGain(); src.buffer = buf; fl.type = 'bandpass'; fl.frequency.value = fc; fl.Q.value = .8; g.gain.value = v;
+        src.connect(fl).connect(g).connect(actx.destination); src.start(t); };
+      if (kind === 'thud') { thump(140, .16, .35); noise(.08, .25, 900); }
+      if (kind === 'crack') { thump(90, .3, .5); noise(big ? .5 : .32, .7, 1800); noise(.25, .4, 500); }
+      if (kind === 'crumble') { thump(70, .6, .6); noise(1.1, .8, 1200); noise(.8, .5, 300); }
+    } catch (e) { /* без звука */ }
+  }
+  window.addEventListener('stonefx', e => stoneSound(e.detail.name, e.detail.big));
   function moveSound(m, ch) {
+    if (S.equip && S.equip.pieces === 'stone' && !ch.inCheck()) return; // звук даст сам камень
     if (ch.inCheck()) sound('check'); else if (m.captured) sound('capture'); else sound('move');
     // манга-эффекты
     const mate = ch.inCheck() && ch.moves().length === 0;
@@ -1667,7 +1685,7 @@
   /* ---------- 4–5. Магазин, скины, карточки ---------- */
   const SHOP = {
     pieces: { title: 'Фигуры', items: [
-      { id: 'classic', name: 'Классика', price: 0 }, { id: 'neon', name: 'Неон', price: 120 }, { id: 'fire', name: 'Огненные', price: 180 },
+      { id: 'classic', name: 'Классика', price: 0 }, { id: 'stone', name: 'Живой камень ⚔', price: 0 }, { id: 'neon', name: 'Неон', price: 120 }, { id: 'fire', name: 'Огненные', price: 180 },
       { id: 'ice', name: 'Ледяные', price: 180 }, { id: 'gold', name: 'Золотые', price: 300 }, { id: 'shadow', name: 'Теневые', price: 400 }] },
     board: { title: 'Доски', items: [
       { id: 'lavender', name: 'Лаванда', price: 0 }, { id: 'sakura', name: 'Сакура', price: 100 }, { id: 'ocean', name: 'Океан', price: 100 },

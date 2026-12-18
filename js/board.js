@@ -94,6 +94,12 @@
           castle: !!(cur && cur.toLowerCase() === 'k' && Math.abs((this.popSq & 7) - (this.last[0] & 7)) === 2),
           check: ch.inCheck(), mate: ch.isCheckmate && ch.isCheckmate(), kingSq: ch.inCheck() ? ch.kingSq(ch.turn) : -1 });
       }
+      // живые каменные шахматы: удар, раскол, пыль (в любом режиме)
+      if (document.body.classList.contains('pieces-stone') && this.popSq !== null && this.popSq !== undefined && this.last && this.last[1] === this.popSq) {
+        const prev = this.prevBoard && this.prevBoard[this.popSq], cur = ch.board[this.popSq];
+        const capture = !!(prev && cur && Chess.colorOf(prev) !== Chess.colorOf(cur));
+        this._stone(this.popSq, cur, capture ? prev : null, ch);
+      }
       this.prevBoard = ch.board.slice();
       // плавное скольжение фигуры
       if (is3d && this.popSq !== null && this.popSq !== undefined && this.last && this.last[1] === this.popSq && !this.noAnim) {
@@ -140,6 +146,11 @@
     _fx(html, ms) {
       const layer = document.createElement('div'); layer.className = 'spell-layer';
       layer.innerHTML = html; document.body.appendChild(layer);
+      layer.querySelectorAll('.spell-word').forEach(w => { // надпись не должна уходить за край экрана
+        const r = w.getBoundingClientRect(), x = parseFloat(w.style.left), y = parseFloat(w.style.top);
+        w.style.left = Math.min(Math.max(x, r.width / 2 + 8), innerWidth - r.width / 2 - 8) + 'px';
+        w.style.top = Math.max(y, r.height / 2 + 70) + 'px';
+      });
       setTimeout(() => layer.remove(), ms || 1600);
       return layer;
     }
@@ -166,6 +177,8 @@
         }
         return q;
       };
+      const stone = document.body.classList.contains('pieces-stone');
+      if (stone) o = Object.assign({}, o, { type: '-', captured: null, mate: false });
       // заклинание фигуры
       if (o.type === 'n') h += this._bolt(A.x, A.y, B.x, B.y, white ? '#fff27a' : '#9be7ff');
       if (o.type === 'b') {
@@ -217,6 +230,68 @@
         }
       }
       if (h) this._fx(h, o.mate ? 2600 : 1700);
+    }
+    _stone(to, cur, captured, ch) {
+      const delay = this.noAnim ? 0 : 330;
+      const G = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+      const fire = (name, detail) => window.dispatchEvent(new CustomEvent('stonefx', { detail: Object.assign({ name }, detail || {}) }));
+      setTimeout(() => {
+        const B = this._center(to);
+        if (!B) return;
+        const pe = this.grid.querySelector(`.piece[data-sq="${to}"]`);
+        let h = '';
+        const dust = (x, y, n, spread, cls) => {
+          let q = '';
+          for (let i = 0; i < n; i++) {
+            const a = Math.random() * Math.PI * 2, d = spread * (.4 + Math.random() * .8);
+            q += `<i class="dust ${cls || ''}" style="left:${x}px;top:${y + B.w * .3}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d * .45 - 10}px;--sz:${8 + Math.random() * 16}px;animation-delay:${Math.random() * .08}s"></i>`;
+          }
+          return q;
+        };
+        if (captured) {
+          if (pe) { pe.classList.add('strike'); setTimeout(() => pe.classList.remove('strike'), 600); }
+          // осколки съеденной статуи
+          const g = G[captured.toLowerCase()], wc = Chess.colorOf(captured) === 'w' ? 'w' : 'b';
+          const shards = [[0, 0, 55, 0, 40, 45, 0, 35], [55, 0, 100, 0, 100, 40, 40, 45], [0, 35, 40, 45, 30, 75, 0, 70], [40, 45, 100, 40, 100, 70, 60, 72],
+            [30, 75, 60, 72, 55, 100, 25, 100], [0, 70, 30, 75, 25, 100, 0, 100], [60, 72, 100, 70, 100, 100, 55, 100], [40, 45, 60, 72, 30, 75, 32, 60]];
+          shards.forEach((c, i) => {
+            const poly = `polygon(${c[0]}% ${c[1]}%, ${c[2]}% ${c[3]}%, ${c[4]}% ${c[5]}%, ${c[6]}% ${c[7]}%)`;
+            const cx = (c[0] + c[2] + c[4] + c[6]) / 4 - 50, cy = (c[1] + c[3] + c[5] + c[7]) / 4 - 50;
+            const dx = cx * (2.2 + Math.random() * 2) + (Math.random() - .5) * 40, up = -(40 + Math.random() * 70);
+            h += `<span class="shard ${wc}" style="left:${B.x}px;top:${B.y}px;font-size:${B.w * .95}px;clip-path:${poly};--dx:${dx}px;--up:${up}px;--rot:${(Math.random() - .5) * 540}deg;animation-delay:.05s">${g}&#xFE0E;</span>`;
+          });
+          h += `<i class="crack-flash" style="left:${B.x}px;top:${B.y}px;--s:${B.w * 1.6}px"></i>` + dust(B.x, B.y, 18, B.w * 1.4);
+          h += `<b class="spell-word stone-word" style="left:${B.x}px;top:${B.y - B.w}px">${['БАХ!', 'КРАК!', 'ХРЯСЬ!', 'БУМ!'][Math.floor(Math.random() * 4)]}</b>`;
+          this.el.classList.add('stone-hit'); setTimeout(() => this.el.classList.remove('stone-hit'), 450);
+          fire('crack', { big: captured.toLowerCase() !== 'p' });
+        } else {
+          h += dust(B.x, B.y, 7, B.w * .7, 'small');
+          if (pe) { pe.classList.add('land'); setTimeout(() => pe.classList.remove('land'), 400); }
+          fire('thud');
+        }
+        if (ch.inCheck()) {
+          const K = this.grid.querySelector(`.piece[data-sq="${ch.kingSq(ch.turn)}"]`);
+          if (K) K.classList.add('tremble');
+        }
+        if (ch.isCheckmate && ch.isCheckmate()) {
+          const ks = ch.kingSq(ch.turn), KC = this._center(ks), KE = this.grid.querySelector(`.piece[data-sq="${ks}"]`);
+          if (KC) {
+            setTimeout(() => {
+              if (KE) KE.classList.add('crumble');
+              const g = G.k, wc = ch.turn === 'w' ? 'w' : 'b';
+              let q = '';
+              for (let i = 0; i < 14; i++) {
+                const x0 = (i % 4) * 25, y0 = Math.floor(i / 4) * 25;
+                q += `<span class="shard ${wc} slow" style="left:${KC.x}px;top:${KC.y}px;font-size:${KC.w * .95}px;clip-path:polygon(${x0}% ${y0}%, ${x0 + 30}% ${y0}%, ${x0 + 25}% ${y0 + 30}%, ${x0 - 3}% ${y0 + 26}%);--dx:${(x0 - 40) * 2.5}px;--up:${-30 - Math.random() * 60}px;--rot:${(Math.random() - .5) * 400}deg"></span>`.replace('></span>', `>${g}&#xFE0E;</span>`);
+              }
+              q += dust(KC.x, KC.y, 30, KC.w * 2.2) + `<b class="spell-word big stone-word" style="left:${KC.x}px;top:${KC.y - 70}px">Король повержен!</b>`;
+              this._fx(q, 2600);
+              fire('crumble');
+            }, 500);
+          }
+        }
+        if (h) this._fx(h, 1800);
+      }, delay);
     }
     _spell(from, to, white, capture, o) {
       if (o) this._magic(from, to, white, o);

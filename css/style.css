@@ -680,3 +680,39 @@ body.mode3d::before { content: ""; position: fixed; inset: -20%; z-index: -1; po
 @keyframes aurora { 0% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(4%, -3%) rotate(6deg); } 100% { transform: translate(-4%, 3%) rotate(-5deg); } }
 .shooting-star { position: fixed; z-index: 1; pointer-events: none; width: 140px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, #ffd36e88, transparent); box-shadow: 0 0 10px #fff; transform: rotate(-25deg); animation: shoot 1.4s ease-out forwards; }
 @keyframes shoot { 0% { opacity: 0; translate: 0 0; } 15% { opacity: 1; } 100% { opacity: 0; translate: -60vw 28vw; } }
+
+/* ===== Живой камень: волшебные каменные шахматы ===== */
+body.pieces-stone .board .piece.pw, .prev.pieces-stone .pw, .spell-layer .shard.w {
+  color: transparent; -webkit-text-stroke: 1.2px #5d5648; text-shadow: none;
+  background: linear-gradient(160deg, #fbf8f0 0%, #d9d3c4 35%, #f2eee4 50%, #b9b1a0 68%, #ece7db 85%, #a59c8a 100%);
+  -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 #6e6656) drop-shadow(0 6px 6px #0006); }
+body.pieces-stone .board .piece.pb, .prev.pieces-stone .pb, .spell-layer .shard.b {
+  color: transparent; -webkit-text-stroke: 1.2px #9a8fb8; text-shadow: none;
+  background: linear-gradient(160deg, #6c6680 0%, #3b3648 35%, #57516a 50%, #26222f 70%, #4a4459 85%, #1c1924 100%);
+  -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 #15121b) drop-shadow(0 6px 6px #0008); }
+body.pieces-stone.mode3d .board .piece.pb { filter: drop-shadow(0 3px 0 #15121b) drop-shadow(0 0 8px #8a5cff88); }
+body.pieces-stone .sq.sel .piece { animation: stoneLift 1.2s ease-in-out infinite; }
+@keyframes stoneLift { 50% { transform: translateY(-8%) rotate(-3deg); } }
+body.pieces-stone .piece.land { animation: stoneLand .35s ease-out; }
+@keyframes stoneLand { 0% { transform: translateY(-14%) scaleY(1.05); } 60% { transform: translateY(0) scale(1.06, .92); } 100% { transform: none; } }
+body.pieces-stone .piece.strike { animation: stoneStrike .55s ease-out; }
+@keyframes stoneStrike { 0% { transform: none; } 25% { transform: translateY(-18%) rotate(-14deg) scale(1.12); } 45% { transform: translateY(4%) rotate(10deg) scale(1.15, .9); } 100% { transform: none; } }
+body.pieces-stone .piece.tremble { animation: tremble .12s linear 6; }
+@keyframes tremble { 25% { transform: translateX(-3%) rotate(-2deg); } 75% { transform: translateX(3%) rotate(2deg); } }
+body.pieces-stone .piece.crumble { animation: crumble .5s ease-in forwards; }
+@keyframes crumble { to { opacity: 0; transform: translateY(20%) scale(.7); filter: blur(2px); } }
+.board-wrap.stone-hit { animation: stoneHit .4s; }
+@keyframes stoneHit { 20% { translate: -6px 3px; } 40% { translate: 6px -2px; } 60% { translate: -4px 2px; } 80% { translate: 3px 0; } }
+.spell-layer .shard { position: fixed; translate: -50% -50%; line-height: 1; font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", "Noto Sans Symbols2", serif; animation: shardFly 1.2s cubic-bezier(.2, .6, .4, 1) both; }
+.spell-layer .shard.slow { animation-duration: 1.8s; }
+@keyframes shardFly { 0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  45% { transform: translate(calc(var(--dx) * .6), var(--up)) rotate(calc(var(--rot) * .5)); opacity: 1; }
+  100% { transform: translate(var(--dx), 140px) rotate(var(--rot)); opacity: 0; } }
+.spell-layer .dust { position: fixed; width: var(--sz); height: var(--sz); margin: calc(var(--sz) / -2); border-radius: 50%; background: radial-gradient(#d8d0c0cc, #a89f8e66 60%, transparent 70%); filter: blur(1px); animation: dustA 1.1s ease-out both; }
+.spell-layer .dust.small { animation-duration: .7s; }
+@keyframes dustA { 0% { transform: translate(0, 0) scale(.4); opacity: .9; } 100% { transform: translate(var(--dx), var(--dy)) scale(2.2); opacity: 0; } }
+.spell-layer .crack-flash { position: fixed; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%;
+  background: conic-gradient(from 10deg, transparent 0 8%, #fff8 9% 10%, transparent 11% 30%, #fff8 31% 32%, transparent 33% 55%, #fff8 56% 57%, transparent 58% 80%, #fff8 81% 82%, transparent 83%);
+  mask: radial-gradient(transparent 15%, #000 20%, transparent 70%); -webkit-mask: radial-gradient(transparent 15%, #000 20%, transparent 70%); animation: crackA .5s ease-out both; }
+@keyframes crackA { 0% { transform: scale(.3) rotate(0); opacity: 1; } 100% { transform: scale(1.4) rotate(25deg); opacity: 0; } }
+.spell-layer .stone-word { color: #f2eee4; text-shadow: 0 3px 0 #5d5648, 0 0 16px #000a, 0 0 30px #ffb34788; letter-spacing: 2px; }
