@@ -581,9 +581,9 @@ body.mode3d .sq.dark { background: linear-gradient(135deg, var(--dark), color-mi
 body.mode3d .board .sq:first-child { border-top-left-radius: 8px; } 
 body.mode3d .sq:has(.piece)::before { content: ""; position: absolute; left: 18%; right: 18%; bottom: 10%; height: 18%; border-radius: 50%; background: radial-gradient(#0008, transparent 70%); z-index: 1; }
 body.mode3d .sq.mark:has(.piece)::before { inset: 6%; height: auto; background: none; }
-body.mode3d .piece { font-size: 96cqh; transform-origin: 50% 88%; rotate: 1 0 0 -40deg; translate: 0 -6%; }
-body.mode3d .piece.pw { color: #fffaf0; -webkit-text-stroke: 1.6px #6b4a12; text-shadow: 0 2px 0 #c9962e, 0 4px 0 #8a6418, 0 0 16px #ffd36e; }
-body.mode3d .piece.pb { color: #2a1640; -webkit-text-stroke: 1.2px #e2c8ff; text-shadow: 0 2px 0 #5a2d91, 0 4px 0 #1a0a30, 0 0 16px #c77dff; }
+body.mode3d :where(.board) .piece { font-size: 96cqh; transform-origin: 50% 88%; rotate: 1 0 0 -40deg; translate: 0 -6%; }
+body.mode3d :where(.board) .piece.pw { color: #fffaf0; -webkit-text-stroke: 1.6px #6b4a12; text-shadow: 0 2px 0 #c9962e, 0 4px 0 #8a6418, 0 0 16px #ffd36e; }
+body.mode3d :where(.board) .piece.pb { color: #2a1640; -webkit-text-stroke: 1.2px #e2c8ff; text-shadow: 0 2px 0 #5a2d91, 0 4px 0 #1a0a30, 0 0 16px #c77dff; }
 body.mode3d .sq:hover .piece { transform: translateY(-6%); }
 body.mode3d .sq.sel .piece { animation: levitate 1.2s ease-in-out infinite; }
 @keyframes levitate { 50% { transform: translateY(-14%); filter: drop-shadow(0 0 12px #7df9ff) drop-shadow(0 0 4px #fff); } }
@@ -621,7 +621,7 @@ body.mode3d .promo { transform: rotateX(-32deg); transform-origin: 50% 50%; }
 @media (max-width: 700px) {
   body.mode3d .board-wrap { transform: rotateX(26deg) scale(.96); }
   @keyframes shake3d { 25% { transform: rotateX(26deg) scale(.96) translateX(-8px); } 75% { transform: rotateX(26deg) scale(.96) translateX(8px); } }
-  body.mode3d .piece { rotate: 1 0 0 -34deg; }
+  body.mode3d :where(.board) .piece { rotate: 1 0 0 -34deg; }
   body.mode3d .promo { transform: rotateX(-26deg); }
 }
 
