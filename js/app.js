@@ -850,8 +850,10 @@
     say(P.goal === 'mate' ? (P.moves === 1 ? 'Найди мат одним ходом. Смотри на все шахи!' : 'Мат в два хода. Первый ход может быть тихим — без шаха!') : 'Ищи двойные удары, связки и незащищённые фигуры!');
     let usedHint = false, hadMistake = false;
     const key = setId + ':' + idx;
+    let tracked = false; const trackOnce = ok => { if (!tracked) { tracked = true; trackPuzzle(setId, ok); } };
     const ctl = runChallenge(bv, Object.assign({ type: 'puzzle' }, P), {
       success: () => {
+        trackOnce(!hadMistake && !usedHint);
         const first = !S.puzzles[key];
         S.puzzles[key] = 1;
         if (!hadMistake && !usedHint) {
@@ -879,8 +881,8 @@
         if (idx < set.puzzles.length - 1) { nb.classList.remove('hidden'); nb.onclick = () => playPuzzle(setId, idx + 1, opts); }
         else { nb.classList.remove('hidden'); nb.textContent = 'Все задачи раздела ✓'; nb.onclick = back; }
       },
-      wrong: () => { hadMistake = true; S.stats.streak = 0; save(); say(rnd(OOPS), 'bad'); },
-      fail: (msg) => { hadMistake = true; S.stats.streak = 0; save(); say(msg + '<br><small>Нажми «Заново».</small>', 'bad'); },
+      wrong: () => { trackOnce(false); hadMistake = true; S.stats.streak = 0; save(); say(rnd(OOPS), 'bad'); },
+      fail: (msg) => { trackOnce(false); hadMistake = true; S.stats.streak = 0; save(); say(msg + '<br><small>Нажми «Заново».</small>', 'bad'); },
       partial: () => say('Верно! А теперь добивай...', 'good')
     });
     $('#b-hint').onclick = () => { usedHint = true; ctl.hint(); say('Подсказка: посмотри на подсвеченную фигуру. Нажми ещё раз — покажу ход.'); };
@@ -1069,6 +1071,7 @@
         const sc = pre.map.get(m.uci);
         const loss = pre.best.score - (sc === undefined ? pre.best.score : sc);
         if (loss >= 250 && pre.best.score > -5000) {
+          if (!hs) museumAdd(fenBefore, m.uci, m.san, pre, o.opponent);
           coach(`<b>⚠ Осторожно!</b> Кажется, этот ход что-то теряет. <button class="btn small" id="c-undo">↶ Вернуть</button>`);
           const u = $('#c-undo'); if (u) u.onclick = () => { $('#g-undo').click(); };
         } else if (pre.best.score > 50000 && sc !== undefined && sc > 50000) {
@@ -1372,16 +1375,17 @@
           <button class="btn ghost" id="s-voice">${S.settings.voice ? '💬 Аниме-голоса: вкл' : '🔕 Аниме-голоса: выкл'}</button>
           <button class="btn ghost" id="s-sound">${S.settings.sound ? '🔊 Звук включён' : '🔇 Звук выключен'}</button>
           <button class="btn primary" id="s-custom">🖼 Мои персонажи</button>
+          <button class="btn ghost" id="s-parents">👨‍👩‍👦 Отчёт для родителей</button>
           <button class="btn ghost" id="s-name">✏️ Сменить имя</button>
           <button class="btn ghost danger" id="s-reset">🗑 Сбросить прогресс</button>
         </div>
       </div>`);
     $('#s-voice').onclick = () => { S.settings.voice = !S.settings.voice; save(); showProfile(); if (S.settings.voice) blipFor('Голоса включены! Вперёд!', 'hikari'); };
     $('#s-sound').onclick = () => { S.settings.sound = !S.settings.sound; save(); showProfile(); };
-    $('#s-custom').onclick = showCustomize;
+    $('#s-custom').onclick = showCustomize; $('#s-parents').onclick = showParents;
     $('#s-name').onclick = () => { const n = prompt('Новое имя:', S.name); if (n && n.trim()) { S.name = n.trim().slice(0, 20); save(); showProfile(); } };
     $('#s-reset').onclick = () => modal('<h2>Сбросить весь прогресс?</h2><p>Опыт, уроки, задачи и достижения будут удалены.</p>', [
-      { label: 'Сбросить', cls: 'ghost danger', onClick: () => { S = defaults(); save(); showHome(); } }, { label: 'Отмена' }]);
+      { label: 'Сбросить', cls: 'ghost danger', onClick: () => { S = defaults(); save(); location.reload(); } }, { label: 'Отмена' }]);
   }
 
 
@@ -1478,10 +1482,11 @@
       under: '<div class="btnrow"><button class="btn ghost" id="q-hint">💡 Подсказка</button><button class="btn ghost" id="q-skip">⏭ Пропустить</button></div>',
       side: `<div class="panel"><h3>${kindText(P)}</h3><div class="taskinfo">${new Chess(P.fen).turn === 'w' ? '⚪ Ход белых' : '⚫ Ход чёрных'}</div><button class="btn primary big hidden" id="q-next">Дальше →</button></div>` });
     say(P.goal === 'mate' ? 'Найди мат!' : 'Где-то здесь можно выиграть фигуру. Найди лучший ход!');
+    let qbad = false;
     const ctl = runChallenge(bv, Object.assign({ type: 'puzzle' }, P), {
-      success: () => { say(rnd(PRAISE), 'good'); confetti(); addXP(10, 'задача дня'); emit('puzzle', 'daily'); const n = $('#q-next'); n.classList.remove('hidden'); n.onclick = () => runPuzzleQueue(list, opt, i + 1); },
-      wrong: () => say(rnd(OOPS), 'bad'),
-      fail: (m) => { say(m, 'bad'); const n = $('#q-next'); n.classList.remove('hidden'); n.textContent = 'Следующая →'; n.onclick = () => runPuzzleQueue(list, opt, i + 1); },
+      success: () => { if (!qbad) trackPuzzle(P.kind, true); say(rnd(PRAISE), 'good'); confetti(); addXP(10, 'задача дня'); emit('puzzle', 'daily'); const n = $('#q-next'); n.classList.remove('hidden'); n.onclick = () => runPuzzleQueue(list, opt, i + 1); },
+      wrong: () => { if (!qbad) { qbad = true; trackPuzzle(P.kind, false); } say(rnd(OOPS), 'bad'); },
+      fail: (m) => { if (!qbad) { qbad = true; trackPuzzle(P.kind, false); } say(m, 'bad'); const n = $('#q-next'); n.classList.remove('hidden'); n.textContent = 'Следующая →'; n.onclick = () => runPuzzleQueue(list, opt, i + 1); },
       partial: () => say('Так! Продолжай...', 'good')
     });
     $('#q-hint').onclick = () => ctl.hint();
@@ -1534,9 +1539,9 @@
       const P = list[i++ % list.length];
       $('#bz-kind').innerHTML = `${kindText(P)} · ${new Chess(P.fen).turn === 'w' ? '⚪ белые' : '⚫ чёрные'}`;
       runChallenge(bv, Object.assign({ type: 'puzzle' }, P), {
-        success: () => { score++; $('#bz-score').textContent = score; emit('blitz_hit'); if (score % 5 === 0) comboSplash(score); setTimeout(next, 350); },
-        wrong: () => { end -= 10000; say('−10 секунд!', 'bad'); setTimeout(next, 300); },
-        fail: () => { end -= 10000; setTimeout(next, 300); },
+        success: () => { trackPuzzle(P.kind, true); score++; $('#bz-score').textContent = score; emit('blitz_hit'); if (score % 5 === 0) comboSplash(score); setTimeout(next, 350); },
+        wrong: () => { trackPuzzle(P.kind, false); end -= 10000; say('−10 секунд!', 'bad'); setTimeout(next, 300); },
+        fail: () => { trackPuzzle(P.kind, false); end -= 10000; setTimeout(next, 300); },
         partial: () => { }
       });
     };
@@ -1879,6 +1884,295 @@
     };
   }
 
+  /* ---------- 10. Журнал занятий (для отчёта родителям) ---------- */
+  S.log = S.log || {};
+  S.themes = S.themes || {};
+  S.museum = S.museum || [];
+  S.museumFixed = S.museumFixed || 0;
+  S.endgames = S.endgames || {};
+  const THEME_OF = k => /mate1/.test(k) ? 'Мат в 1 ход' : /mate2/.test(k) ? 'Мат в 2 хода' : /fork|tactics/.test(k) ? 'Вилки и тактика'
+    : /hang|win/.test(k) ? 'Незащищённые фигуры' : /combo/.test(k) ? 'Комбинации' : /promo/.test(k) ? 'Проведение пешки' : /traps/.test(k) ? 'Дебютные ловушки' : 'Другие задачи';
+  function dayLog(d) {
+    const t = d || today();
+    const L = S.log[t] = S.log[t] || { min: 0, puz: 0, puzOk: 0, games: 0, wins: 0, draws: 0, losses: 0, lessons: 0, openings: 0, endgames: 0, museum: 0, blunders: 0, moves: 0 };
+    return L;
+  }
+  function trackPuzzle(kind, ok) {
+    const L = dayLog(); L.puz++; if (ok) L.puzOk++;
+    const th = THEME_OF(kind || '');
+    const r = S.themes[th] = S.themes[th] || [0, 0];
+    r[1]++; if (ok) r[0]++;
+    save();
+  }
+  hooks.push((t, d) => {
+    const L = dayLog();
+    if (t === 'lesson') L.lessons++;
+    if (t === 'opening') L.openings++;
+    if (t === 'game' && d) { L.games++; if (d.r === 'win') L.wins++; else if (d.r === 'draw') L.draws++; else L.losses++; }
+    if (t === 'tournament_game') { /* результат уже учтён через 'game' */ }
+    if (t === 'endgame') L.endgames++;
+    if (t === 'museum') L.museum++;
+    save();
+  });
+  // активные минуты: страница открыта и было действие за последние 2 минуты
+  let lastAct = Date.now();
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && Date.now() - lastAct < 120000) { dayLog().min++; save(); }
+  }, 60000);
+
+  /* ---------- 11. Музей ошибок ---------- */
+  function museumAdd(fen, played, playedSan, pre, opp) {
+    if (!pre || !pre.best || S.museum.some(x => x.fen === fen)) return;
+    if (pre.best.score < -500) return; // позиция уже безнадёжна — не учебный момент
+    const bestUci = Chess.sqName(pre.best.move.from) + Chess.sqName(pre.best.move.to) + (pre.best.move.promo || '');
+    const accept = [...pre.map.entries()].filter(([u, s]) => s >= pre.best.score - 40 && s - (pre.map.get(played) ?? -1e9) >= 150).map(([u]) => u);
+    if (!accept.length || accept.includes(played)) return;
+    const c = new Chess(fen);
+    S.museum.push({ fen, played, playedSan, best: bestUci, bestSan: c.san(pre.best.move), accept,
+      loss: pre.best.score - (pre.map.get(played) ?? pre.best.score), opp, date: today(), solved: 0, fixed: false });
+    const open = S.museum.filter(x => !x.fixed);
+    if (open.length > 60) S.museum.splice(S.museum.indexOf(open[0]), 1);
+    if (S.museum.length > 120) S.museum.splice(0, S.museum.length - 120);
+    dayLog().blunders++;
+    save();
+  }
+  const lossLabel = l => l > 5000 ? '💀 Пропущенный мат' : l >= 600 ? '😱 Зевок' : l >= 250 ? '❌ Ошибка' : '⚠ Неточность';
+  function showMuseum() {
+    const open = S.museum.filter(x => !x.fixed), fixed = S.museum.filter(x => x.fixed);
+    const card = (x, i) => `<div class="mus-item ${x.fixed ? 'fixed' : ''}">
+        <div class="mus-ava">${Avatar.render(x.opp || 'sora', { size: 44 })}</div>
+        <div><b>${x.fixed ? '✅ Исправлено' : lossLabel(x.loss)}</b><small>${x.date.split('-').reverse().join('.')} · против ${CHARACTERS[x.opp] ? CHARACTERS[x.opp].name : 'соперника'}</small>
+        <small>Сыграно: <s>${ruSan(x.playedSan)}</s>${x.fixed ? ' → лучше: <b>' + ruSan(x.bestSan) + '</b>' : ''}</small>
+        ${x.fixed ? '' : `<div class="mus-dots">${'●'.repeat(x.solved)}${'○'.repeat(2 - x.solved)}</div>`}</div>
+        ${x.fixed ? '' : `<button class="btn small primary" data-i="${S.museum.indexOf(x)}">Решить</button>`}</div>`;
+    shell('🏛 Музей ошибок', showHome, `<div class="museum">
+      <p class="muted cz-help">Сюда сами попадают ошибки из твоих партий. Реши каждую позицию <b>2 раза</b> правильно — и ошибка исправлена навсегда! Так тренируются настоящие гроссмейстеры.</p>
+      <div class="stats mus-stats"><div><b>${open.length}</b><span>ждут исправления</span></div><div><b>${S.museumFixed}</b><span>исправлено</span></div></div>
+      ${open.length ? '<div class="btnrow"><button class="btn primary big" id="mu-all">⚔ Исправить все по очереди</button></div>' : `<div class="empty-note">${S.museum.length ? '🎉 Все ошибки исправлены! Сыграй ещё партию.' : 'Пока пусто. Сыграй партию — и если сделаешь ошибку, она появится здесь.'}</div>`}
+      <div class="mus-list">${open.slice().reverse().map(card).join('')}${fixed.slice(-10).reverse().map(card).join('')}</div>
+      <div class="btnrow"><button class="btn ghost" id="mu-play">⚔ Сыграть партию</button></div></div>`);
+    app.querySelectorAll('.mus-item [data-i]').forEach(b => b.onclick = () => playMuseum([+b.dataset.i], 0));
+    const all = $('#mu-all'); if (all) all.onclick = () => playMuseum(shuffle(open.map(x => S.museum.indexOf(x))), 0);
+    $('#mu-play').onclick = showPlaySetup;
+  }
+  function playMuseum(list, i) {
+    if (i >= list.length) { modal('<div class="op-big">🏛</div><h2>Готово!</h2><p>Каждая исправленная ошибка — это очки рейтинга в будущих партиях.</p>', [{ label: 'В музей', onClick: showMuseum }]); return; }
+    const x = S.museum[list[i]];
+    if (!x) return playMuseum(list, i + 1);
+    const bv = boardStage({ title: `🏛 Музей ошибок · ${i + 1}/${list.length}`, back: showMuseum, mentor: 'gensai',
+      under: '<div class="btnrow"><button class="btn ghost" id="mu-hint">💡 Подсказка</button><button class="btn ghost" id="mu-skip">⏭ Дальше</button></div>',
+      side: `<div class="panel"><h3>${lossLabel(x.loss)}</h3><div class="taskinfo">${new Chess(x.fen).turn === 'w' ? '⚪ Ход белых' : '⚫ Ход чёрных'} · партия против ${CHARACTERS[x.opp] ? CHARACTERS[x.opp].name : 'соперника'}</div>
+        <div class="taskinfo">В партии ты сыграл <s>${ruSan(x.playedSan)}</s>. Найди ход лучше!</div><button class="btn primary big hidden" id="mu-next">Дальше →</button></div>` });
+    say(x.loss > 5000 ? 'Здесь у тебя был мат! Найди его.' : 'Эта позиция из твоей партии. Хо-хо... в тот раз ты поспешил. Найди сильный ход!');
+    let clean = true;
+    const ctl = runChallenge(bv, { type: 'puzzle', fen: x.fen, accept: x.accept }, {
+      success: () => {
+        emit('museum');
+        if (clean) x.solved++;
+        let msg = clean ? rnd(PRAISE) : 'Нашёл! Но засчитаю, только если решишь с первой попытки.';
+        if (x.solved >= 2 && !x.fixed) {
+          x.fixed = true; S.museumFixed++; addXP(30, 'ошибка исправлена'); addCoins(10);
+          setTimeout(() => mangaSplash('✅'), 300); confetti();
+          msg = 'Ошибка исправлена навсегда! 💪';
+          if (S.museumFixed >= 10) unlock('museum10');
+        } else if (clean) addXP(10, 'музей ошибок');
+        save();
+        say(msg + ` Лучший ход: <b>${ruSan(x.bestSan)}</b>.`, 'good');
+        const n = $('#mu-next'); n.classList.remove('hidden'); n.onclick = () => playMuseum(list, i + 1);
+      },
+      wrong: () => { clean = false; say(rnd(OOPS), 'bad'); },
+      fail: (m) => { clean = false; say(m, 'bad'); }
+    });
+    $('#mu-hint').onclick = () => { clean = false; ctl.hint(); };
+    $('#mu-skip').onclick = () => playMuseum(list, i + 1);
+  }
+
+  /* ---------- 12. Тренажёр эндшпилей ---------- */
+  const ENDGAMES = [
+    { id: 'kq', icon: '♛', title: 'Ферзь против короля', fen: '8/8/8/4k3/8/8/8/3QK3 w - - 0 1', goal: 'mate', max: 15, par: 10, mentor: 'jin',
+      intro: 'Ферзь ходом коня от короля сжимает коробку. Потом подведи своего короля — и мат. Только осторожно: не поставь пат!' },
+    { id: 'rr', icon: '♜♜', title: 'Лестница двумя ладьями', fen: '8/8/8/3k4/8/8/8/R3K2R w - - 0 1', goal: 'mate', max: 12, par: 8, mentor: 'jin',
+      intro: 'Ладьи шагают по очереди, как по лестнице: одна держит линию, другая даёт шах. Король соперника отступает к краю.' },
+    { id: 'kr', icon: '♜', title: 'Ладья против короля', fen: '8/8/8/4k3/8/8/8/4K2R w - - 0 1', goal: 'mate', max: 40, par: 25, mentor: 'gensai',
+      intro: 'Самое важное окончание! Ладья отрезает короля, твой король идёт помогать. Ставь королей друг напротив друга — и шах ладьёй.' },
+    { id: 'square', icon: '⬜', title: 'Правило квадрата', fen: '8/8/8/8/8/8/k4P2/6K1 w - - 0 1', goal: 'promote', par: 6, mentor: 'hikari',
+      intro: 'Нарисуй квадрат от пешки до последней горизонтали. Если король соперника не может в него войти — пешка проходит сама! Подумай, на сколько полей пойти первым ходом.' },
+    { id: 'opp', icon: '♙', title: 'Оппозиция: проведи пешку', fen: '4k3/8/4K3/4P3/8/8/8/8 w - - 0 1', goal: 'promote', par: 6, mentor: 'gensai',
+      intro: 'Король впереди пешки — главный секрет. Борись за оппозицию: короли друг напротив друга через одно поле, и ходить должен соперник.' },
+    { id: 'opp2', icon: '♔', title: 'Король ведёт пешку', fen: '8/8/8/3k4/8/3K4/3P4/8 w - - 0 1', goal: 'promote', par: 10, mentor: 'gensai',
+      intro: 'Не спеши двигать пешку! Сначала король выходит вперёд и занимает ключевые поля. Пешка — потом.' },
+    { id: 'hold', icon: '🛡', title: 'Защита: удержи ничью', fen: '4k3/8/8/8/8/8/4P3/4K3 b - - 0 1', goal: 'hold', max: 25, mentor: 'sora',
+      intro: 'Ты играешь чёрными. Держи короля прямо перед пешкой и не отпускай. Если продержишься 25 ходов или съешь пешку — ничья твоя!' },
+    { id: 'rook7', icon: '🏰', title: 'Ладья на 7-й горизонтали', fen: '6k1/R4pp1/7p/8/8/8/5PPP/6K1 w - - 0 1', goal: 'win', max: 30, par: 18, mentor: 'ren',
+      intro: 'Ладья на седьмой горизонтали — как дракон в тылу! Собирай пешки, а потом проведи свою в ферзи или поставь мат.' }
+  ];
+  function showEndgames() {
+    shell('♔ Тренажёр эндшпилей', showHome, `<p class="muted cz-help">Эндшпиль — это конец партии, когда фигур мало. Тут выигрывают те, кто знает приёмы. Сыграй против ИИ и заработай звёзды!</p>
+      <div class="openings">${ENDGAMES.map(e => `<button class="opening eg" data-id="${e.id}"><span class="mi">${e.icon}</span><b>${e.title}</b>
+        <small>${{ mate: 'Поставь мат за ' + e.max + ' ходов', promote: 'Проведи пешку в ферзи', hold: 'Удержи ничью ' + e.max + ' ходов', win: 'Выиграй за ' + e.max + ' ходов' }[e.goal]}</small>
+        <div class="op-foot"><span class="tag">${'★'.repeat(S.endgames[e.id] || 0)}${'☆'.repeat(3 - (S.endgames[e.id] || 0))}</span></div></button>`).join('')}</div>`);
+    app.querySelectorAll('.eg').forEach(b => b.onclick = () => playEndgame(ENDGAMES.find(e => e.id === b.dataset.id)));
+  }
+  function playEndgame(E) {
+    const ch = new Chess(E.fen);
+    const player = ch.turn, opp = player === 'w' ? 'b' : 'w';
+    const bv = boardStage({ title: E.icon + ' ' + E.title, back: showEndgames, mentor: E.mentor,
+      under: '<div class="btnrow"><button class="btn ghost" id="eg-hint">💡 Подсказка</button><button class="btn ghost" id="eg-reset">↺ Заново</button></div>',
+      side: `<div class="panel"><h3>${E.title}</h3><div class="taskinfo" id="eg-info"></div><div class="op-progress"><i id="eg-bar"></i></div></div>` });
+    bv.setOrientation(player); bv.setChess(ch);
+    let moves = 0, hints = 0, over = false;
+    bv.canMove = sq => !over && !bv.busy && ch.turn === player && Chess.colorOf(ch.board[sq]) === player;
+    const info = () => {
+      const lim = E.max ? ` · ход ${moves}/${E.max}` : ` · ходов: ${moves}`;
+      $('#eg-info').innerHTML = (player === 'w' ? '⚪ Ты играешь белыми' : '⚫ Ты играешь чёрными') + lim;
+      $('#eg-bar').style.width = (E.max ? Math.min(100, moves / E.max * 100) : 0) + '%';
+    };
+    const material = c => c.board.filter(p => p && Chess.colorOf(p) === player && p.toLowerCase() !== 'k').length;
+    const win = () => {
+      over = true; sound('win'); confetti(); setTimeout(() => mangaSplash('🏆'), 200);
+      const stars = hints ? 1 : (E.par && moves > E.par ? 2 : 3);
+      const first = !S.endgames[E.id];
+      S.endgames[E.id] = Math.max(S.endgames[E.id] || 0, stars); save();
+      emit('endgame', E.id);
+      if (Object.keys(S.endgames).length >= ENDGAMES.length) unlock('endgame_all');
+      addXP(first ? 40 : 10, 'эндшпиль');
+      setTimeout(() => modal(`<div class="op-big">${E.icon}</div><h2>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</h2><p>${E.goal === 'hold' ? 'Ничья удержана! Настоящий защитник Стены.' : 'Задание выполнено за ' + moves + ' ход(ов)!'}</p>${stars < 3 ? `<p class="muted">${hints ? 'Без подсказок будет 3 звезды.' : 'Быстрее чем за ' + (E.par + 1) + ' ходов — 3 звезды.'}</p>` : ''}`,
+        [{ label: 'Другие эндшпили', onClick: showEndgames }, { label: 'Ещё раз', cls: 'ghost', onClick: () => playEndgame(E) }]), 1000);
+    };
+    const lose = (msg) => {
+      over = true; sound('lose'); say(msg + ' Нажми «Заново».', 'bad');
+    };
+    const afterPlayer = (m) => {
+      moves++; info();
+      const st = ch.status();
+      if (E.goal === 'mate' || E.goal === 'win') {
+        if (st && st.reason === 'mate') return win();
+        if (st) return lose(st.reason === 'stalemate' ? 'Пат! Королю некуда ходить, но шаха нет — это ничья.' : 'Ничья — а нужна победа.');
+        if (E.goal === 'win' && m.promo) {
+          const caught = ch.moves().some(x => x.to === m.to);
+          if (!caught) { say('Новый ферзь! Победа обеспечена.', 'good'); return win(); }
+        }
+      }
+      if (E.goal === 'promote') {
+        if (m.promo) {
+          const caught = ch.moves().some(x => x.to === m.to);
+          if (caught) return lose('Новую фигуру сразу съедят! Король должен её защищать.');
+          say('Пешка стала ферзём! 👑', 'good'); return win();
+        }
+        if (st) return lose(st.reason === 'stalemate' ? 'Пат — ничья. Оставляй королю соперника свободное поле!' : 'Пешка потеряна — ничья.');
+      }
+      if (E.goal === 'hold') {
+        if (st) { say('Ничья! Ты удержал позицию!', 'good'); return win(); }
+        if (moves >= E.max) { say('Продержался! Соперник не прошёл.', 'good'); return win(); }
+      }
+      if (E.max && moves >= E.max && E.goal !== 'hold') return lose('Ходы закончились. Попробуй действовать быстрее!');
+      bv.busy = true;
+      setTimeout(() => {
+        const mv = ChessAI.pickMove(ch.fen(), 4, ch.posCounts);
+        if (!mv) { bv.busy = false; return; }
+        const r = ch.move({ from: mv.from, to: mv.to, promo: mv.promo });
+        bv.busy = false; bv.last = [r.from, r.to]; bv.popSq = r.to; moveSound(r, ch); bv.render();
+        const s2 = ch.status();
+        if (E.goal === 'hold') {
+          if (r.promo) return lose('Пешка соперника прошла в ферзи. Держи короля прямо перед ней!');
+          if (s2) { say('Ничья! Ты удержал позицию!', 'good'); return win(); }
+        } else {
+          if (s2) return lose(s2.reason === 'mate' ? 'Ой, мат тебе!' : 'Ничья — а нужна победа.');
+          if (material(ch) === 0) return lose('Все фигуры потеряны — выиграть уже нельзя.');
+        }
+      }, 450);
+    };
+    bv.onUserMove = (from, to, promo) => {
+      if (over) return;
+      const m = ch.move({ from, to, promo });
+      if (!m) return;
+      bv.last = [m.from, m.to]; bv.popSq = m.to; bv.hint = null; bv.arrows = []; moveSound(m, ch); bv.render();
+      afterPlayer(m);
+    };
+    $('#eg-hint').onclick = () => {
+      if (over || bv.busy || ch.turn !== player) return;
+      hints++;
+      const res = ChessAI.analyse(ch.fen(), { depth: E.goal === 'mate' ? 4 : 5, timeMs: 1500, posCounts: ch.posCounts });
+      if (!res[0]) return;
+      bv.hint = [res[0].move.from]; bv.arrows = [[res[0].move.from, res[0].move.to, 'rgba(94,231,255,.85)']]; bv.render();
+    };
+    $('#eg-reset').onclick = () => playEndgame(E);
+    say(E.intro);
+    info();
+  }
+
+  /* ---------- 13. Отчёт для родителей ---------- */
+  function dateKey(off) { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function sumDays(from, to) {
+    const t = { min: 0, puz: 0, puzOk: 0, games: 0, wins: 0, draws: 0, losses: 0, lessons: 0, openings: 0, endgames: 0, museum: 0, blunders: 0, active: 0 };
+    for (let i = from; i < to; i++) { const L = S.log[dateKey(i)]; if (!L) continue; for (const k in t) if (k !== 'active') t[k] += L[k] || 0; if (L.min || L.puz || L.games) t.active++; }
+    return t;
+  }
+  function reportData() {
+    const w = sumDays(0, 7), pw = sumDays(7, 14);
+    const days = [];
+    for (let i = 6; i >= 0; i--) { const k = dateKey(i), L = S.log[k] || {}; const d = new Date(); d.setDate(d.getDate() - i); days.push({ label: ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'][d.getDay()], min: L.min || 0, act: (L.puz || 0) + (L.games || 0) + (L.lessons || 0) }); }
+    const themes = Object.entries(S.themes).filter(([, r]) => r[1] >= 3).map(([t, r]) => ({ t, ok: r[0], n: r[1], p: Math.round(r[0] / r[1] * 100) })).sort((a, b) => b.p - a.p);
+    const strong = themes.filter(x => x.p >= 70), weak = themes.filter(x => x.p < 50).reverse();
+    const bpg = g => g.games ? g.blunders / g.games : null;
+    const tips = [];
+    if (w.active < 3) tips.push('Занятий мало: лучше 15–20 минут каждый день, чем час раз в неделю. «Тренировка дня» на главном экране как раз на 15 минут.');
+    if (weak.length) tips.push(`Слабее всего тема «${weak[0].t}» (${weak[0].p}% решений без ошибок). Полезно порешать её в разделе «Задачи → Тренажёр по темам».`);
+    if (S.museum.filter(x => !x.fixed).length >= 3) tips.push('В «Музее ошибок» накопились ошибки из партий — их стоит разобрать: это самая полезная тренировка.');
+    if (bpg(w) !== null && bpg(pw) !== null) tips.push(bpg(w) < bpg(pw) ? 'Грубых ошибок за партию стало меньше, чем неделю назад — отличный прогресс!' : bpg(w) > bpg(pw) ? 'Грубых ошибок за партию стало больше. Напомните правило: перед каждым ходом проверить, не висит ли фигура.' : '');
+    if (Object.keys(S.endgames).length < 3) tips.push('Эндшпили пока почти не пройдены — попробуйте «Ферзь против короля» и «Ладья против короля».');
+    if (!w.openings) tips.push('На этой неделе не повторялись дебюты. Достаточно одного дебюта в день в режиме «Проверь себя».');
+    if (w.games >= 3 && w.wins / w.games > 0.75) tips.push('Он часто выигрывает — можно повысить уровень соперника в «Партии».');
+    return { w, pw, days, strong, weak, themes, tips: tips.filter(Boolean) };
+  }
+  function reportText(R) {
+    const lvl = levelOf(S.xp);
+    return `Шахматная Стена — отчёт за неделю (${esc(S.name)})\n` +
+      `Уровень ${lvl} (${rankOf(lvl)}). Дней с занятиями: ${R.w.active}/7, время: ${R.w.min} мин.\n` +
+      `Задачи: ${R.w.puz} (без ошибок ${R.w.puz ? Math.round(R.w.puzOk / R.w.puz * 100) : 0}%). Партии: ${R.w.games} (победы ${R.w.wins}, ничьи ${R.w.draws}, поражения ${R.w.losses}).\n` +
+      `Уроки: ${R.w.lessons}, дебюты: ${R.w.openings}, эндшпили: ${R.w.endgames}, исправлено ошибок: ${S.museumFixed}.\n` +
+      (R.strong.length ? `Сильные темы: ${R.strong.slice(0, 3).map(x => x.t + ' ' + x.p + '%').join(', ')}.\n` : '') +
+      (R.weak.length ? `Над чем поработать: ${R.weak.slice(0, 3).map(x => x.t + ' ' + x.p + '%').join(', ')}.\n` : '') +
+      (R.tips.length ? `Советы: ${R.tips.join(' ')}` : '');
+  }
+  function showParents() {
+    const R = reportData();
+    const maxMin = Math.max(10, ...R.days.map(d => d.min));
+    const delta = (a, b) => b ? (a >= b ? `<em class="up">▲ ${a - b}</em>` : `<em class="down">▼ ${b - a}</em>`) : '';
+    const lvl = levelOf(S.xp);
+    const chDone = CHAPTERS.filter(c => c.nodes.every(nodeDone)).length;
+    shell('👨‍👩‍👦 Отчёт для родителей', showHome, `<div class="report">
+      <p class="muted cz-help">Здесь видно, как идут занятия за последние 7 дней. Данные хранятся только на этом устройстве.</p>
+      <div class="rp-card"><h3>📅 Время занятий по дням (минуты)</h3>
+        <div class="rp-bars">${R.days.map(d => `<div class="rp-day"><span class="rp-val">${d.min || ''}</span><i style="height:${Math.round(d.min / maxMin * 100)}%"></i><small>${d.label}</small></div>`).join('')}</div>
+        <p class="muted">Всего за неделю: <b>${R.w.min} мин</b> ${delta(R.w.min, R.pw.min)} · дней с занятиями: <b>${R.w.active}/7</b></p></div>
+      <div class="stats rp-stats">
+        <div><b>${lvl}</b><span>уровень · ${rankOf(lvl)}</span></div>
+        <div><b>${R.w.puz}</b><span>задач ${delta(R.w.puz, R.pw.puz)}</span></div>
+        <div><b>${R.w.puz ? Math.round(R.w.puzOk / R.w.puz * 100) : 0}%</b><span>без ошибок</span></div>
+        <div><b>${R.w.wins}/${R.w.games}</b><span>побед в партиях</span></div>
+        <div><b>${R.w.lessons}</b><span>уроков</span></div>
+        <div><b>${R.w.openings}</b><span>дебютов</span></div>
+        <div><b>${R.w.endgames}</b><span>эндшпилей</span></div>
+        <div><b>${R.w.games ? (R.w.blunders / R.w.games).toFixed(1) : '—'}</b><span>грубых ошибок за партию</span></div>
+      </div>
+      <div class="rp-cols">
+        <div class="rp-card"><h3>💪 Получается хорошо</h3>${R.strong.length ? R.strong.slice(0, 4).map(x => `<div class="rp-theme"><span>${x.t}</span><div class="rp-meter"><i style="width:${x.p}%"></i></div><b>${x.p}%</b></div>`).join('') : '<p class="muted">Пока мало данных — нужно решить хотя бы 3 задачи одной темы.</p>'}</div>
+        <div class="rp-card"><h3>🎯 Над чем поработать</h3>${R.weak.length ? R.weak.slice(0, 4).map(x => `<div class="rp-theme weak"><span>${x.t}</span><div class="rp-meter"><i style="width:${x.p}%"></i></div><b>${x.p}%</b></div>`).join('') : '<p class="muted">Слабых тем не видно 👍</p>'}</div>
+      </div>
+      <div class="rp-card"><h3>📈 Общий прогресс</h3><p>Сюжет: <b>${chDone}/${CHAPTERS.length}</b> глав · дебютов изучено: <b>${OPENINGS.filter(o => openingStars(o.id) > 0).length}/${OPENINGS.length}</b> · эндшпилей: <b>${Object.keys(S.endgames).length}/${ENDGAMES.length}</b> · исправлено ошибок: <b>${S.museumFixed}</b> · серия дней: <b>${(S.daily && S.daily.streak) || 0}</b></p></div>
+      <div class="rp-card rp-tips"><h3>💡 Советы</h3>${R.tips.length ? '<ul>' + R.tips.map(t => `<li>${t}</li>`).join('') + '</ul>' : '<p>Всё идёт отлично — продолжайте в том же темпе!</p>'}</div>
+      <div class="btnrow"><button class="btn primary big" id="rp-share">📤 Отправить отчёт</button></div></div>`);
+    $('#rp-share').onclick = async () => {
+      const text = reportText(R);
+      try {
+        if (navigator.share) { await navigator.share({ title: 'Шахматная Стена — отчёт', text }); return; }
+        await navigator.clipboard.writeText(text); toast('Отчёт скопирован — вставь в мессенджер');
+      } catch (e) { if (e && e.name === 'AbortError') return; modal(`<h2>Отчёт</h2><textarea class="rp-text" readonly>${esc(text)}</textarea>`); }
+    };
+  }
+
   /* ---------- Главный экран: новые режимы ---------- */
   function extraModesHtml() {
     return `<section class="modes modes2">
@@ -1887,15 +2181,19 @@
       <button class="mode" id="x-famous" style="--c:#9fd8ff"><span class="mi">🎓</span><b>Гроссмейстеры</b><small>Угадай ход мастера</small></button>
       <button class="mode" id="x-tour" style="--c:#ffd166"><span class="mi">🏆</span><b>Турнир</b><small>Сетка из 8 героев и кубок</small></button>
       <button class="mode" id="x-shop" style="--c:#5fe0b0"><span class="mi">🛒</span><b>Магазин</b><small>Скины, эффекты, карточки</small></button>
+      <button class="mode" id="x-museum" style="--c:#ff7eb6"><span class="mi">🏛</span><b>Музей ошибок</b><small>${S.museum.filter(x => !x.fixed).length ? 'Ждут исправления: ' + S.museum.filter(x => !x.fixed).length : 'Ошибки из твоих партий'}</small></button>
+      <button class="mode" id="x-endgame" style="--c:#a78bfa"><span class="mi">♔</span><b>Эндшпили</b><small>Мат ладьёй, оппозиция, квадрат</small></button>
+      <button class="mode" id="x-parents" style="--c:#9fd8ff"><span class="mi">👨‍👩‍👦</span><b>Для родителей</b><small>Отчёт о занятиях за неделю</small></button>
     </section>`;
   }
   function bindExtraModes() {
     $('#x-boss').onclick = showBosses; $('#x-blitz').onclick = showBlitzMenu; $('#x-famous').onclick = showFamous;
     $('#x-tour').onclick = showTournament; $('#x-shop').onclick = () => showShop();
+    $('#x-museum').onclick = showMuseum; $('#x-endgame').onclick = showEndgames; $('#x-parents').onclick = showParents;
   }
 
   // старт
   petals();
   showHome();
-  window.__skyboard = { state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings };
+  window.__skyboard = { state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
 })();
