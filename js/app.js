@@ -1321,6 +1321,22 @@
         { label: 'Играть дальше' }]);
     };
 
+    // продолжение партии после перезагрузки страницы
+    if (o.resume && o.resume.length) {
+      for (const u of o.resume) {
+        const fb = ch.fen(), m = ch.move(u);
+        if (!m) break;
+        if (!hs && Chess.colorOf(m.piece) === player) records.push({ fen: fb, uci: m.uci, san: m.san, ply: ch.history.length });
+      }
+      delete o.resume;
+      const h = ch.history[ch.history.length - 1];
+      if (h) bv.last = [h.m.from, h.m.to];
+      if (hs) { player = ch.turn; $('#g-info').innerHTML = player === 'w' ? 'Ходят ⚪ белые' : 'Ходят ⚫ чёрные'; }
+      bv.render();
+      say('Продолжаем партию с того же места! ⚔');
+      if (ch.status()) { over = true; renderMoves(); return; }
+    }
+    window.__curGame = { ch, o, isOver: () => over };
     renderMoves();
     if (ch.turn !== player) aiTurn(); else analyseForPlayer();
   }
@@ -2397,9 +2413,73 @@
     st.style.left = (40 + Math.random() * 60) + 'vw'; st.style.top = (Math.random() * 35) + 'vh';
     document.body.appendChild(st); setTimeout(() => st.remove(), 1500);
   }, 3500);
+  /* ==================== Запоминаем экран (чтобы перезагрузка ничего не сбрасывала) ==================== */
+  const ROUTE_KEY = 'skyboard-route-v1';
+  const setRoute = r => { try { localStorage.setItem(ROUTE_KEY, JSON.stringify(r)); } catch (e) { /* ignore */ } };
+  const getRoute = () => { try { return JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null'); } catch (e) { return null; } };
+  const screenWrap = (name, fn, mk) => function () { const r = mk ? mk.apply(null, arguments) : { s: name }; if (r) setRoute(r); return fn.apply(this, arguments); };
+  showHome = screenWrap('home', showHome); showStory = screenWrap('story', showStory); showPuzzleSets = screenWrap('puzzles', showPuzzleSets);
+  showOpenings = screenWrap('openings', showOpenings); showPlaySetup = screenWrap('play', showPlaySetup); showProfile = screenWrap('profile', showProfile);
+  showMuseum = screenWrap('museum', showMuseum); showEndgames = screenWrap('endgames', showEndgames); showParents = screenWrap('parents', showParents);
+  showFamous = screenWrap('famous', showFamous); showBlitzMenu = screenWrap('blitz', showBlitzMenu); showBosses = screenWrap('bosses', showBosses);
+  showTournament = screenWrap('tournament', showTournament); showCustomize = screenWrap('custom', showCustomize);
+  showShop = screenWrap('shop', showShop, tab => ({ s: 'shop', tab: typeof tab === 'string' ? tab : null }));
+  openNode = screenWrap('node', openNode, (c, n) => ({ s: 'node', c: c.id, n: n.id }));
+  playPuzzle = screenWrap('puzzle', playPuzzle, (set, idx, opts) => opts && opts.campaign ? null : { s: 'puzzle', set, idx });
+  playOpening = screenWrap('opening', playOpening, (id, mode, opts) => opts && opts.campaign ? null : { s: 'opening', id, mode });
+  playEndgame = screenWrap('endgame', playEndgame, E => ({ s: 'endgame', id: E.id }));
+  playFamous = screenWrap('famousgame', playFamous, g => ({ s: 'famousgame', id: g.id }));
+  startGameNow = screenWrap('game', startGameNow, o => o.tournament ? { s: 'tournament' } : { s: 'game', moves: o.resume || [],
+    o: { opponent: o.opponent, level: o.level, color: o.color, hotseat: !!o.hotseat, battle: o.battle ? { c: o.battle.chapter.id, n: o.battle.node.id } : null } });
+  function saveGameProgress() {
+    const g = window.__curGame, r = getRoute();
+    if (!g || !r || r.s !== 'game' || !window.__bv || window.__bv.chess !== g.ch) return;
+    if (g.isOver()) { setRoute({ s: 'play' }); return; }
+    r.moves = g.ch.history.map(h => h.pub && h.pub.uci).filter(Boolean); setRoute(r);
+  }
+  setInterval(saveGameProgress, 2000);
+  addEventListener('pagehide', saveGameProgress);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveGameProgress(); });
+  function restoreRoute() {
+    const r = getRoute();
+    if (!r || !S.name) return false;
+    try {
+      const chap = id => CHAPTERS.find(c => c.id === id);
+      switch (r.s) {
+        case 'story': showStory(); return true;
+        case 'puzzles': showPuzzleSets(); return true;
+        case 'openings': showOpenings(); return true;
+        case 'play': showPlaySetup(); return true;
+        case 'profile': showProfile(); return true;
+        case 'museum': showMuseum(); return true;
+        case 'endgames': showEndgames(); return true;
+        case 'parents': showParents(); return true;
+        case 'famous': showFamous(); return true;
+        case 'blitz': showBlitzMenu(); return true;
+        case 'bosses': showBosses(); return true;
+        case 'tournament': showTournament(); return true;
+        case 'custom': showCustomize(); return true;
+        case 'shop': showShop(r.tab || undefined); return true;
+        case 'node': { const c = chap(r.c), n = c && c.nodes.find(x => x.id === r.n); if (!n) return false; openNode(c, n); return true; }
+        case 'puzzle': if (!PUZZLE_SETS[r.set] || !PUZZLE_SETS[r.set].puzzles[r.idx]) return false; playPuzzle(r.set, r.idx, {}); return true;
+        case 'opening': if (!OPENINGS.find(x => x.id === r.id)) return false; playOpening(r.id, r.mode, {}); return true;
+        case 'endgame': { const E = ENDGAMES.find(x => x.id === r.id); if (!E) return false; playEndgame(E); return true; }
+        case 'famousgame': { const g = FAMOUS.find(x => x.id === r.id); if (!g) return false; playFamous(g); return true; }
+        case 'game': {
+          const o = Object.assign({}, r.o);
+          if (o.battle) { const c = chap(o.battle.c), n = c && c.nodes.find(x => x.id === o.battle.n); if (!n) return false; o.battle = { chapter: c, node: n }; } else delete o.battle;
+          if (!o.hotseat) delete o.hotseat;
+          o.resume = r.moves || [];
+          startGameNow(o); return true;
+        }
+      }
+    } catch (e) { console.error(e); }
+    return false;
+  }
+
   // старт
   apply3d();
   petals();
-  showHome();
-  window.__skyboard = { voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
+  if (!restoreRoute()) showHome();
+  window.__skyboard = { getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
 })();
