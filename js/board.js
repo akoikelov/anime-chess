@@ -19,7 +19,12 @@
       this.onUserMove = null;
       this.canMove = () => true;
       this.el.classList.add('board-wrap');
-      this.el.innerHTML = '<div class="board"></div><svg class="arrows" viewBox="0 0 800 800"></svg><div class="promo hidden"></div>';
+      this.el.innerHTML = '<div class="magic-base"><i></i><i></i></div><div class="board"></div><svg class="arrows" viewBox="0 0 800 800"></svg><div class="magic-dust">' + '<b></b>'.repeat(14) + '</div><div class="promo hidden"></div>';
+      this.el.querySelectorAll('.magic-dust b').forEach(b => {
+        b.style.left = (Math.random() * 100) + '%'; b.style.top = (Math.random() * 100) + '%';
+        b.style.animationDelay = (-Math.random() * 6) + 's'; b.style.animationDuration = (4 + Math.random() * 4) + 's';
+      });
+      this.prevBoard = null;
       this.grid = this.el.querySelector('.board');
       this.svg = this.el.querySelector('.arrows');
       this.promoEl = this.el.querySelector('.promo');
@@ -76,8 +81,31 @@
         }
       }
       this.grid.innerHTML = html;
+      const is3d = document.body.classList.contains('mode3d');
+      // волшебство в 3D-режиме: след заклинания и вспышка на клетке
+      if (is3d && this.popSq !== null && this.popSq !== undefined && this.last && this.last[1] === this.popSq) {
+        const prev = this.prevBoard && this.prevBoard[this.popSq];
+        const cur = ch.board[this.popSq];
+        const capture = !!(prev && cur && Chess.colorOf(prev) !== Chess.colorOf(cur));
+        this._spell(this.last[0], this.popSq, cur && Chess.colorOf(cur) === 'w', capture);
+      }
+      this.prevBoard = ch.board.slice();
       // плавное скольжение фигуры
-      if (this.popSq !== null && this.popSq !== undefined && this.last && this.last[1] === this.popSq && !this.noAnim) {
+      if (is3d && this.popSq !== null && this.popSq !== undefined && this.last && this.last[1] === this.popSq && !this.noAnim) {
+        const pe = this.grid.querySelector(`.piece[data-sq="${this.popSq}"]`);
+        const fromEl = this.grid.querySelector(`.sq[data-sq="${this.last[0]}"]`);
+        const toEl = this.grid.querySelector(`.sq[data-sq="${this.popSq}"]`);
+        if (pe && fromEl && toEl) {
+          pe.classList.remove('pop');
+          pe.style.transition = 'none';
+          pe.style.translate = `${fromEl.offsetLeft - toEl.offsetLeft}px ${fromEl.offsetTop - toEl.offsetTop}px 30px`;
+          pe.style.zIndex = 6;
+          pe.getBoundingClientRect();
+          pe.style.transition = 'translate .38s cubic-bezier(.3,1.2,.5,1)';
+          pe.style.translate = '';
+          setTimeout(() => { pe.style.zIndex = ''; pe.style.transition = ''; }, 420);
+        }
+      } else if (this.popSq !== null && this.popSq !== undefined && this.last && this.last[1] === this.popSq && !this.noAnim) {
         const pe = this.grid.querySelector(`.piece[data-sq="${this.popSq}"]`);
         const fromEl = this.grid.querySelector(`.sq[data-sq="${this.last[0]}"]`);
         const toEl = this.grid.querySelector(`.sq[data-sq="${this.popSq}"]`);
@@ -96,6 +124,31 @@
       this.noAnim = false;
       this.popSq = null;
       this._renderArrows();
+    }
+
+    _spell(from, to, white, capture) {
+      const fe = this.grid.querySelector(`.sq[data-sq="${from}"]`), te = this.grid.querySelector(`.sq[data-sq="${to}"]`);
+      if (!fe || !te) return;
+      const a = fe.getBoundingClientRect(), b = te.getBoundingClientRect();
+      const ax = a.left + a.width / 2, ay = a.top + a.height / 2, bx = b.left + b.width / 2, by = b.top + b.height / 2;
+      const col = white ? ['#ffe27a', '#fff6c8', '#ffb347'] : ['#c77dff', '#7df9ff', '#ff7eb6'];
+      const layer = document.createElement('div'); layer.className = 'spell-layer';
+      let html = '';
+      for (let i = 0; i < 16; i++) {
+        const t = i / 15, x = ax + (bx - ax) * t + (Math.random() - .5) * 18, y = ay + (by - ay) * t + (Math.random() - .5) * 18 - Math.sin(t * Math.PI) * 26;
+        html += `<i class="trail" style="left:${x}px;top:${y}px;background:${col[i % 3]};animation-delay:${(t * .3).toFixed(2)}s"></i>`;
+      }
+      const n = capture ? 26 : 12;
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * Math.PI * 2, d = (capture ? 60 : 34) + Math.random() * (capture ? 70 : 30);
+        html += `<i class="spark" style="left:${bx}px;top:${by}px;--dx:${Math.cos(ang) * d}px;--dy:${Math.sin(ang) * d - 20}px;background:${col[i % 3]};animation-delay:.3s"></i>`;
+      }
+      if (capture) html += `<i class="rune-flash" style="left:${bx}px;top:${by}px"></i>`;
+      layer.innerHTML = html;
+      document.body.appendChild(layer);
+      setTimeout(() => layer.remove(), 1400);
+      const ring = document.createElement('span'); ring.className = 'spell-ring' + (capture ? ' cap' : '') + (white ? ' w' : ' b');
+      setTimeout(() => { const t2 = this.grid.querySelector(`.sq[data-sq="${to}"]`); if (t2) { t2.appendChild(ring); setTimeout(() => ring.remove(), 900); } }, 300);
     }
 
     _renderArrows() {
@@ -122,14 +175,30 @@
 
     _bindPointer() {
       let drag = null;
-      const sqFromPoint = (x, y) => {
-        const n = document.elementFromPoint(x, y);
-        const sqEl = n && n.closest && n.closest('.sq');
-        return sqEl && this.grid.contains(sqEl) ? +sqEl.dataset.sq : null;
+      // в 3D-режиме клик может попасть в саму доску, а не в клетку: ищем клетку по координатам
+      const sqByGeometry = (x, y) => {
+        let best = null, bd = 1e9;
+        this.grid.querySelectorAll('.sq').forEach(el => {
+          const r = el.getBoundingClientRect();
+          if (x < r.left || x > r.right || y < r.top || y > r.bottom) return;
+          const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+          if (d < bd) { bd = d; best = el; }
+        });
+        return best;
       };
-      this.grid.addEventListener('pointerdown', (e) => {
+      const sqElAt = (target, x, y) => {
+        const sqEl = target && target.closest && target.closest('.sq');
+        if (sqEl && this.grid.contains(sqEl)) return sqEl;
+        return target && (target === this.grid || this.el.contains(target)) ? sqByGeometry(x, y) : null;
+      };
+      const sqFromPoint = (x, y) => {
+        const sqEl = sqElAt(document.elementFromPoint(x, y), x, y);
+        return sqEl ? +sqEl.dataset.sq : null;
+      };
+      this.el.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.promo')) return;
         if (!this.opts.interactive || !this.chess || this.busy) return;
-        const sqEl = e.target.closest('.sq');
+        const sqEl = sqElAt(e.target, e.clientX, e.clientY);
         if (!sqEl) return;
         const sq = +sqEl.dataset.sq;
         const p = this.chess.board[sq];

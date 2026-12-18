@@ -368,18 +368,31 @@
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
+  function apply3d() { document.body.classList.toggle('mode3d', !!S.settings.mode3d); }
+  function toggle3d() {
+    S.settings.mode3d = !S.settings.mode3d; save(); apply3d();
+    const b = $('#hdr-3d'); if (b) b.classList.toggle('on', S.settings.mode3d);
+    if (window.__bv && window.__bv.chess) window.__bv.render();
+    if (S.settings.mode3d) {
+      const sp = document.createElement('div'); sp.className = 'magic-splash'; sp.innerHTML = '<i></i><b>🔮 3D-магия!</b>';
+      document.body.appendChild(sp); setTimeout(() => sp.remove(), 1200);
+      sound('level'); unlock('magic3d');
+    } else toast('Обычная доска');
+  }
   function shell(title, back, bodyHtml) {
     hush();
     app.innerHTML = `
       <header class="hdr">
         ${back ? '<button class="btn ghost back">← Назад</button>' : '<div class="logo">♞ <span>Шахматная Стена</span></div>'}
         <div class="hdr-title">${title || ''}</div>
+        <button class="btn ghost small hdr-3d ${S.settings.mode3d ? 'on' : ''}" id="hdr-3d" title="3D-режим с волшебством">🔮 3D</button>
         <button class="btn ghost small" id="hdr-voice" title="Голоса">${S.settings.voice ? '💬' : '🔕'}</button>
         <div id="hdr-player" class="hdr-player"></div>
       </header>
       <main class="main">${bodyHtml}</main>`;
     if (back) $('.back').onclick = back;
     $('#hdr-player').onclick = () => showProfile();
+    $('#hdr-3d').onclick = () => toggle3d();
     $('#hdr-voice').onclick = () => {
       S.settings.voice = !S.settings.voice; save();
       $('#hdr-voice').textContent = S.settings.voice ? '💬' : '🔕';
@@ -1373,6 +1386,7 @@
         <h2>Настройки</h2>
         <div class="btnrow">
           <button class="btn ghost" id="s-voice">${S.settings.voice ? '💬 Аниме-голоса: вкл' : '🔕 Аниме-голоса: выкл'}</button>
+          <button class="btn ghost" id="s-3d">${S.settings.mode3d ? '🔮 3D-режим: вкл' : '🔮 3D-режим: выкл'}</button>
           <button class="btn ghost" id="s-sound">${S.settings.sound ? '🔊 Звук включён' : '🔇 Звук выключен'}</button>
           <button class="btn primary" id="s-custom">🖼 Мои персонажи</button>
           <button class="btn ghost" id="s-parents">👨‍👩‍👦 Отчёт для родителей</button>
@@ -1381,6 +1395,7 @@
         </div>
       </div>`);
     $('#s-voice').onclick = () => { S.settings.voice = !S.settings.voice; save(); showProfile(); if (S.settings.voice) blipFor('Голоса включены! Вперёд!', 'hikari'); };
+    $('#s-3d').onclick = () => { toggle3d(); showProfile(); };
     $('#s-sound').onclick = () => { S.settings.sound = !S.settings.sound; save(); showProfile(); };
     $('#s-custom').onclick = showCustomize; $('#s-parents').onclick = showParents;
     $('#s-name').onclick = () => { const n = prompt('Новое имя:', S.name); if (n && n.trim()) { S.name = n.trim().slice(0, 20); save(); showProfile(); } };
@@ -2193,6 +2208,7 @@
   }
 
   // старт
+  apply3d();
   petals();
   showHome();
   window.__skyboard = { state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };

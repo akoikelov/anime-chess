@@ -1,5 +1,5 @@
 /* Офлайн-режим: все файлы игры сохраняются на телефоне */
-const CACHE = 'chess-wall-v10';
+const CACHE = 'chess-wall-v11';
 const FILES = ['./', './index.html', './manifest.webmanifest', './css/style.css',
   './js/chess.js', './js/ai.js', './js/data.js', './js/puzzles-gen.js', './js/avatar.js', './js/board.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png'];
