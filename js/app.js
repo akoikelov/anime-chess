@@ -2207,6 +2207,13 @@
     $('#x-museum').onclick = showMuseum; $('#x-endgame').onclick = showEndgames; $('#x-parents').onclick = showParents;
   }
 
+  // падающие звёзды в 3D-режиме
+  setInterval(() => {
+    if (!document.body.classList.contains('mode3d') || document.visibilityState !== 'visible' || Math.random() < .35) return;
+    const st = document.createElement('i'); st.className = 'shooting-star';
+    st.style.left = (40 + Math.random() * 60) + 'vw'; st.style.top = (Math.random() * 35) + 'vh';
+    document.body.appendChild(st); setTimeout(() => st.remove(), 1500);
+  }, 3500);
   // старт
   apply3d();
   petals();

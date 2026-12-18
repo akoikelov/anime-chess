@@ -87,7 +87,12 @@
         const prev = this.prevBoard && this.prevBoard[this.popSq];
         const cur = ch.board[this.popSq];
         const capture = !!(prev && cur && Chess.colorOf(prev) !== Chess.colorOf(cur));
-        this._spell(this.last[0], this.popSq, cur && Chess.colorOf(cur) === 'w', capture);
+        const mover = this.prevBoard && this.prevBoard[this.last[0]];
+        this._spell(this.last[0], this.popSq, cur && Chess.colorOf(cur) === 'w', capture, {
+          type: cur ? cur.toLowerCase() : 'p', captured: capture ? prev : null,
+          promo: !!(mover && mover.toLowerCase() === 'p' && cur && cur.toLowerCase() !== 'p'),
+          castle: !!(cur && cur.toLowerCase() === 'k' && Math.abs((this.popSq & 7) - (this.last[0] & 7)) === 2),
+          check: ch.inCheck(), mate: ch.isCheckmate && ch.isCheckmate(), kingSq: ch.inCheck() ? ch.kingSq(ch.turn) : -1 });
       }
       this.prevBoard = ch.board.slice();
       // плавное скольжение фигуры
@@ -126,7 +131,95 @@
       this._renderArrows();
     }
 
-    _spell(from, to, white, capture) {
+    _center(sq) {
+      const e = this.grid.querySelector(`.sq[data-sq="${sq}"]`);
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+    }
+    _fx(html, ms) {
+      const layer = document.createElement('div'); layer.className = 'spell-layer';
+      layer.innerHTML = html; document.body.appendChild(layer);
+      setTimeout(() => layer.remove(), ms || 1600);
+      return layer;
+    }
+    _bolt(ax, ay, bx, by, col, cls) {
+      let pts = `${ax},${ay}`;
+      const n = 7;
+      for (let i = 1; i < n; i++) {
+        const t = i / n, nx = -(by - ay), ny = bx - ax, l = Math.hypot(nx, ny) || 1, off = (Math.random() - .5) * 34;
+        pts += ` ${ax + (bx - ax) * t + nx / l * off},${ay + (by - ay) * t + ny / l * off}`;
+      }
+      pts += ` ${bx},${by}`;
+      return `<svg class="bolt ${cls || ''}" width="100%" height="100%"><polyline points="${pts}" stroke="${col}" /><polyline class="core" points="${pts}" /></svg>`;
+    }
+    _magic(from, to, white, o) {
+      const A = this._center(from), B = this._center(to);
+      if (!A || !B) return;
+      const col = white ? '#ffd36e' : '#c77dff';
+      let h = '';
+      const sparks = (x, y, n, d, cols, delay) => {
+        let q = '';
+        for (let i = 0; i < n; i++) {
+          const ang = Math.random() * Math.PI * 2, dd = d * (.5 + Math.random() * .7);
+          q += `<i class="spark" style="left:${x}px;top:${y}px;--dx:${Math.cos(ang) * dd}px;--dy:${Math.sin(ang) * dd - 20}px;background:${cols[i % cols.length]};animation-delay:${delay || 0}s"></i>`;
+        }
+        return q;
+      };
+      // заклинание фигуры
+      if (o.type === 'n') h += this._bolt(A.x, A.y, B.x, B.y, white ? '#fff27a' : '#9be7ff');
+      if (o.type === 'b') {
+        const len = Math.hypot(B.x - A.x, B.y - A.y), ang = Math.atan2(B.y - A.y, B.x - A.x) * 180 / Math.PI;
+        h += `<i class="ray" style="left:${A.x}px;top:${A.y}px;width:${len}px;transform:rotate(${ang}deg);--c:${col}"></i>`;
+      }
+      if (o.type === 'r') {
+        h += `<i class="quake" style="left:${B.x}px;top:${B.y}px;--s:${B.w * 1.2}px;--c:${col}"></i>`;
+        for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; h += `<i class="rock" style="left:${B.x}px;top:${B.y}px;--dx:${Math.cos(a) * 70}px;--dy:${Math.sin(a) * 40 - 30}px"></i>`; }
+      }
+      if (o.type === 'q') {
+        h += `<i class="star-burst" style="left:${B.x}px;top:${B.y}px"></i>`;
+        h += sparks(B.x, B.y, 18, 90, ['#ff7eb6', '#ffd36e', '#7df9ff', '#b6ff8a', '#c77dff'], .25);
+      }
+      if (o.type === 'k' && !o.castle) h += `<i class="dome" style="left:${B.x}px;top:${B.y}px;--s:${B.w * 1.6}px;--c:${col}"></i>`;
+      // рокировка: порталы для ладьи
+      if (o.castle) {
+        const rf = (to & 7) > (from & 7) ? from + 3 : from - 4, rt = (to & 7) > (from & 7) ? from + 1 : from - 1;
+        const R1 = this._center(rf), R2 = this._center(rt);
+        if (R1 && R2) h += `<i class="portal" style="left:${R1.x}px;top:${R1.y}px;--s:${R1.w * 1.3}px"></i><i class="portal" style="left:${R2.x}px;top:${R2.y}px;--s:${R2.w * 1.3}px;animation-delay:.2s"></i>`;
+        h += `<b class="spell-word" style="left:${B.x}px;top:${B.y - 40}px">Телепорт!</b>`;
+      }
+      // превращение пешки: столб света
+      if (o.promo) {
+        h += `<i class="pillar" style="left:${B.x}px;top:${B.y}px;--s:${B.w}px"></i>` + sparks(B.x, B.y, 24, 110, ['#fff', '#ffd36e', '#7df9ff'], .3);
+        h += `<b class="spell-word" style="left:${B.x}px;top:${B.y - 70}px">Превращение!</b>`;
+      }
+      // взятие: призрак съеденной фигуры улетает
+      if (o.captured) {
+        const g = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' }[o.captured.toLowerCase()];
+        h += `<span class="soul ${Chess.colorOf(o.captured) === 'w' ? 'w' : 'b'}" style="left:${B.x}px;top:${B.y}px;font-size:${B.w * .9}px">${g}&#xFE0E;</span>`;
+        h += `<i class="flames" style="left:${B.x}px;top:${B.y}px;--s:${B.w}px"></i>`;
+      }
+      // шах: молния с неба в короля
+      if (o.check && o.kingSq >= 0) {
+        const K = this._center(o.kingSq);
+        if (K) {
+          h += this._bolt(K.x + (Math.random() - .5) * 120, Math.max(0, K.y - 420), K.x, K.y, '#ff4d7a', 'sky');
+          h += `<i class="zap-flash"></i>` + sparks(K.x, K.y, 14, 70, ['#ff4d7a', '#fff', '#ffd36e'], .25);
+        }
+      }
+      // мат: магический взрыв и портал
+      if (o.mate && o.kingSq >= 0) {
+        const K = this._center(o.kingSq);
+        if (K) {
+          h += `<i class="mate-portal" style="left:${K.x}px;top:${K.y}px"></i><i class="mate-portal p2" style="left:${K.x}px;top:${K.y}px"></i>`;
+          h += sparks(K.x, K.y, 50, 260, ['#ff7eb6', '#ffd36e', '#7df9ff', '#c77dff', '#fff'], .35);
+          h += `<b class="spell-word big" style="left:${K.x}px;top:${K.y - 60}px">МАТ!</b>`;
+        }
+      }
+      if (h) this._fx(h, o.mate ? 2600 : 1700);
+    }
+    _spell(from, to, white, capture, o) {
+      if (o) this._magic(from, to, white, o);
       const fe = this.grid.querySelector(`.sq[data-sq="${from}"]`), te = this.grid.querySelector(`.sq[data-sq="${to}"]`);
       if (!fe || !te) return;
       const a = fe.getBoundingClientRect(), b = te.getBoundingClientRect();
@@ -197,6 +290,11 @@
       };
       this.el.addEventListener('pointerdown', (e) => {
         if (e.target.closest('.promo')) return;
+        if (document.body.classList.contains('mode3d')) {
+          let q = '';
+          for (let i = 0; i < 7; i++) { const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 25; q += `<i class="spark tap" style="left:${e.clientX}px;top:${e.clientY}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px"></i>`; }
+          this._fx(q, 700);
+        }
         if (!this.opts.interactive || !this.chess || this.busy) return;
         const sqEl = sqElAt(e.target, e.clientX, e.clientY);
         if (!sqEl) return;
