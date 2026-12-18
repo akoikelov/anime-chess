@@ -1,5 +1,5 @@
 /* Офлайн-режим: все файлы игры сохраняются на телефоне */
-const CACHE = 'chess-wall-v37';
+const CACHE = 'chess-wall-v38';
 const FILES = ['./', './index.html', './manifest.webmanifest', './css/style.css',
   './js/i18n-kg.js', './js/i18n.js', './js/chess.js', './js/ai.js', './js/data.js', './js/puzzles-gen.js', './js/avatar.js', './js/board.js', './js/vendor/three.min.js', './js/board3d.js', './js/anime-pieces.js', './js/dragon.js', './js/music.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png'];

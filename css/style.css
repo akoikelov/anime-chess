@@ -929,3 +929,18 @@ body.real3d .stage { grid-template-columns: minmax(300px, 1fr) minmax(260px, 380
   animation: spin .5s linear infinite; }
 .portal3d b { position: absolute; inset: 12%; border-radius: 50%; border: 4px solid var(--pc); box-shadow: 0 0 14px var(--pc), 0 0 30px var(--pc), inset 0 0 18px var(--pc); background: radial-gradient(circle, #fff 0, var(--pc) 25%, #0000 65%); }
 @keyframes portal3d { 0% { scale: 0; opacity: 0; } 20% { scale: 1.05; opacity: 1; } 80% { scale: 1; opacity: 1; } 100% { scale: 0; opacity: 0; } }
+
+/* ---------- ночной режим и перерыв ---------- */
+#night-tint { position: fixed; inset: 0; pointer-events: none; z-index: 99999; opacity: 0; transition: opacity 1.5s;
+  background: rgba(235,135,60,.3); mix-blend-mode: multiply; }
+body.night #night-tint { opacity: 1; }
+.rest-ico { font-size: 54px; line-height: 1; margin-bottom: 6px; }
+.rest-ov { position: fixed; inset: 0; z-index: 9990; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #2f5a3a, #0f1f18 75%); animation: mpop .4s ease-out; }
+.rest-box { text-align: center; color: #fff; max-width: 420px; padding: 24px; }
+.rest-time { font-size: 64px; font-weight: 900; letter-spacing: 2px; margin: 8px 0; color: #b9f5c8; text-shadow: 0 0 24px #5fe0b088; }
+.rest-tip { font-size: 20px; min-height: 2.6em; }
+.rest-go:disabled { opacity: .45; cursor: default; }
+.rest-skip { display: block; margin: 14px auto 0; background: none; border: none; color: #ffffff77; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.rest-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin: 10px 0; }
+.rest-row select { background: #2a1846; color: #fff; border: 1px solid #ffffff33; border-radius: 10px; padding: 8px 10px; font: inherit; }
+@media (max-width: 600px) { .rest-row { grid-template-columns: 1fr; } }

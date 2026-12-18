@@ -2646,7 +2646,9 @@
       </div>
       <div class="rp-card"><h3>📈 Общий прогресс</h3><p>Сюжет: <b>${chDone}/${CHAPTERS.length}</b> глав · дебютов изучено: <b>${OPENINGS.filter(o => openingStars(o.id) > 0).length}/${OPENINGS.length}</b> · эндшпилей: <b>${Object.keys(S.endgames).length}/${ENDGAMES.length}</b> · исправлено ошибок: <b>${S.museumFixed}</b> · серия дней: <b>${(S.daily && S.daily.streak) || 0}</b></p></div>
       <div class="rp-card rp-tips"><h3>💡 Советы</h3>${R.tips.length ? '<ul>' + R.tips.map(t => `<li>${t}</li>`).join('') + '</ul>' : '<p>Всё идёт отлично — продолжайте в том же темпе!</p>'}</div>
+      ${restSettingsHtml()}
       <div class="btnrow"><button class="btn primary big" id="rp-share">📤 Отправить отчёт</button></div></div>`);
+    bindRestSettings();
     $('#rp-share').onclick = async () => {
       const text = reportText(R);
       try {
@@ -2767,5 +2769,71 @@
   apply3d();
   petals();
   if (!restoreRoute()) showHome();
-  window.__skyboard = { petReact, applyWeather, showPet, gen960, feedPet, getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd, showPuzzleSets, showPlaySetup, showProfile, showFamous, showBlitzMenu, showBosses, showTournament, showShop, showCustomize, showHome };
+
+  /* ==================== Ночной режим и напоминание об отдыхе ==================== */
+  if (S.settings.night === undefined) S.settings.night = 'auto';
+  if (S.settings.rest === undefined) S.settings.rest = 40;
+  function isNight() {
+    const m = S.settings.night;
+    if (m === 'on') return true;
+    if (m === 'off') return false;
+    const h = new Date().getHours();
+    return h >= 21 || h < 7;
+  }
+  function applyNight() {
+    let t = document.getElementById('night-tint');
+    if (!t) { t = document.createElement('div'); t.id = 'night-tint'; document.body.appendChild(t); }
+    document.body.classList.toggle('night', isNight());
+  }
+  applyNight(); setInterval(applyNight, 60000);
+
+  let restActive = 0, lastInput = Date.now(), restSnoozed = false, restOpen = false;
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true }));
+  setInterval(() => {
+    const lim = +S.settings.rest || 0;
+    if (!lim || restOpen) return;
+    const idle = Date.now() - lastInput;
+    if (document.hidden || idle > 10 * 60000) { if (idle > 10 * 60000) restActive = 0; return; } // долгий перерыв — счёт сначала
+    if (idle > 2 * 60000) return; // не трогает — не считаем
+    restActive += 15;
+    if (restActive >= lim * 60) askRest();
+  }, 15000);
+  function askRest() {
+    restOpen = true;
+    const mins = Math.round(restActive / 60);
+    const btns = [{ label: '🧘 Отдохнуть 5 минут', onClick: restBreak }];
+    if (!restSnoozed) btns.push({ label: '⏳ Ещё 5 минут', cls: 'ghost', onClick: () => { restSnoozed = true; restOpen = false; restActive = Math.max(0, (+S.settings.rest || 40) * 60 - 300); } });
+    modal(`<div class="rest-ico">⏰</div><h2>Пора немного отдохнуть!</h2><p>Ты занимаешься уже <b>${mins} минут</b> — отлично поработал! Глазам и голове нужен короткий перерыв, тогда задачи будут решаться лучше.</p>`, btns);
+  }
+  function restBreak() {
+    const tips = ['👀 Посмотри в окно вдаль — 20 секунд', '🙆 Потянись вверх, как батыр перед битвой', '💧 Выпей воды', '🔄 Покрути плечами вперёд и назад', '😌 Закрой глаза и медленно подыши', '🚶 Пройдись по комнате'];
+    const ov = document.createElement('div'); ov.className = 'rest-ov';
+    ov.innerHTML = `<div class="rest-box"><div class="rest-ico">🌿</div><h2>Перерыв</h2><div class="rest-time">5:00</div><p class="rest-tip"></p><button class="btn primary big rest-go" disabled>Можно играть!</button><button class="rest-skip">пропустить</button></div>`;
+    document.body.appendChild(ov);
+    let left = 300, ti = 0;
+    const tipEl = ov.querySelector('.rest-tip'), tm = ov.querySelector('.rest-time'), go = ov.querySelector('.rest-go');
+    const done = () => { clearInterval(iv); ov.remove(); restOpen = false; restActive = 0; restSnoozed = false; };
+    const tick = () => {
+      tm.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (left % 30 === 0) tipEl.textContent = tips[ti++ % tips.length];
+      if (left <= 0) { clearInterval(iv); go.disabled = false; tm.textContent = '✨'; tipEl.textContent = 'Отдохнул? Возвращайся к доске!'; }
+      left--;
+    };
+    const iv = setInterval(tick, 1000); tick();
+    go.onclick = done; ov.querySelector('.rest-skip').onclick = done;
+  }
+  function restSettingsHtml() {
+    const o = (v, cur, label) => `<option value="${v}"${String(cur) === String(v) ? ' selected' : ''}>${label}</option>`;
+    return `<div class="rp-card"><h3>🌙 Ночной режим и отдых</h3>
+      <label class="rest-row"><span>Ночной режим (тёплые, приглушённые цвета)</span><select id="set-night">${o('auto', S.settings.night, 'Авто: с 21:00 до 7:00')}${o('on', S.settings.night, 'Всегда включён')}${o('off', S.settings.night, 'Выключен')}</select></label>
+      <label class="rest-row"><span>Напоминать об отдыхе через</span><select id="set-rest">${[0, 20, 30, 40, 60].map(v => o(v, S.settings.rest, v ? v + ' минут' : 'Не напоминать')).join('')}</select></label>
+      <p class="muted">Считается только время, когда ребёнок действительно играет. Перерыв длится 5 минут, в нём подсказки: посмотреть вдаль, потянуться, выпить воды.</p></div>`;
+  }
+  function bindRestSettings() {
+    const n = $('#set-night'), r = $('#set-rest');
+    if (n) n.onchange = () => { S.settings.night = n.value; save(); applyNight(); };
+    if (r) r.onchange = () => { S.settings.rest = +r.value; save(); };
+  }
+
+  window.__skyboard = { askRest, restBreak, applyNight, petReact, applyWeather, showPet, gen960, feedPet, getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd, showPuzzleSets, showPlaySetup, showProfile, showFamous, showBlitzMenu, showBosses, showTournament, showShop, showCustomize, showHome };
 })();
