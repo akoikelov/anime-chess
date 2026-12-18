@@ -443,6 +443,7 @@
         </div>
       </section>
       ${dailyCard()}
+      ${petCard()}
       <section class="modes">
         <button class="mode" id="m-story" style="--c:#ff7eb6"><span class="mi">📖</span><b>Сюжет</b><small>Уроки у наставников и битвы</small></button>
         <button class="mode" id="m-openings" style="--c:#5fe0b0"><span class="mi">📖</span><b>Дебюты</b><small>10 дебютов: учи и проверяй себя</small></button>
@@ -452,6 +453,7 @@
       </section>
       ${extraModesHtml()}`);
     bindDaily(); bindExtraModes();
+    $('#pet-open').onclick = showPet;
     $('#go-story').onclick = () => { if (next) openNode(next.chapter, next.node); else showStory(); };
     $('#m-story').onclick = showStory;
     $('#m-puzzles').onclick = showPuzzleSets;
@@ -561,6 +563,7 @@
     { sel: null, who: 'hikari', text: 'Привет, {name}! Я Хикари, разведчица Стены. Давай я быстро покажу, что тут есть. Это займёт минуту!' },
     { sel: '#go-story', who: 'hikari', text: '<b>Сюжет</b> — главное приключение. Наставники учат стратегии, а в конце каждой главы тебя ждёт битва. Эта кнопка продолжает историю с того места, где ты остановился.' },
     { sel: '.daily', who: 'gensai', text: '<b>Тренировка дня</b>: 3 задачи, 1 дебют и 1 партия. Выполняй каждый день — растёт серия 🔥 и дают монеты. Пропустишь день — серия сгорит!' },
+    { sel: '#pet-open', who: 'hikari', text: 'А это <b>дракончик</b>! Он растёт, когда ты учишься: задачи, партии и уроки — его еда. Из яйца он вырастет в древнего дракона!' },
     { sel: '#m-openings', who: 'sora', text: '<b>Дебюты</b> — как правильно начинать партию. 10 дебютов: сначала учишь ходы с объяснениями, потом проверяешь себя.' },
     { sel: '#m-puzzles', who: 'jin', text: '<b>Задачи</b> — больше двух тысяч! Мат в 1, мат в 2, вилки, комбинации. Решаешь без ошибок — растёт серия и комбо.' },
     { sel: '#m-play', who: 'kira', text: '<b>Партия</b> — сыграй против меня и других героев. Есть уровни сложности, игра вдвоём на одном экране и <b>турнир</b> на кубок.' },
@@ -1103,15 +1106,23 @@
         <h2>Выбери соперника</h2>
         <div class="opps">${OPPONENTS.map(o => {
           const c = CHARACTERS[o.id];
-          return `<button class="opp" data-id="${o.id}" style="--c:${c.color}">${Avatar.render(o.id, { size: 120 })}<b>${c.name}</b><span class="tag">${o.label}</span><small>${o.desc}</small></button>`;
+          return `<button class="opp" data-id="${o.id}" style="--c:${c.color}">${Avatar.render(o.id, { size: 120 })}<b>${c.name}</b><span class="tag">${o.label} · ≈${LEVEL_ELO[o.level]}</span><small>${o.desc}</small></button>`;
         }).join('')}</div>
         <div class="btnrow extra-modes"><button class="btn primary big" id="p-hot">👥 Играть вдвоём</button><button class="btn primary big" id="p-tour">🏆 Турнир</button></div>
+        <div class="rating-line">📈 Твой рейтинг: <b>${Math.round(S.rating.game)}</b> · ${ratingTitle(S.rating.game)}</div>
+        <div class="btnrow"><button class="btn ghost big ${S.settings.c960 ? 'sel960' : ''}" id="p-960">🎲 Шахматы 960: ${S.settings.c960 ? 'вкл' : 'выкл'}</button></div>
         <h2>Твой цвет</h2>
         <div class="colors">
           <button class="btn col sel" data-c="w">⚪ Белые</button><button class="btn col" data-c="b">⚫ Чёрные</button><button class="btn col" data-c="r">🎲 Случайно</button>
         </div>
       </div>`);
-    $('#p-hot').onclick = () => startGameNow({ opponent: 'hikari', level: 0, color: 'w', hotseat: true });
+    const f960 = () => S.settings.c960 ? gen960() : undefined;
+    $('#p-hot').onclick = () => startGameNow({ opponent: 'hikari', level: 0, color: 'w', hotseat: true, fen: f960() });
+    $('#p-960').onclick = () => {
+      S.settings.c960 = !S.settings.c960; save();
+      if (S.settings.c960 && !S.seen960) { S.seen960 = 1; save(); modal('<div class="op-big">🎲</div><h2>Шахматы 960</h2><p>Фигуры на последней линии стоят в случайном порядке (всего 960 вариантов). Слоны всегда на разных цветах, король между ладьями. Заученные дебюты не помогут — думай сам с первого хода!</p><p class="muted">В этом режиме рокировки нет.</p>', [{ label: 'Понятно!', onClick: showPlaySetup }]); return; }
+      showPlaySetup();
+    };
     $('#p-tour').onclick = showTournament;
     app.querySelectorAll('.col').forEach(b => b.onclick = () => {
       app.querySelectorAll('.col').forEach(x => x.classList.remove('sel'));
@@ -1119,7 +1130,7 @@
     });
     app.querySelectorAll('.opp').forEach(b => b.onclick = () => {
       const o = OPPONENTS.find(x => x.id === b.dataset.id);
-      startGame({ opponent: o.id, level: o.level, color: color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color });
+      startGame({ opponent: o.id, level: o.level, color: color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color, fen: f960() });
     });
   }
 
@@ -1143,11 +1154,11 @@
     const opp = CHARACTERS[o.opponent];
     const hs = !!o.hotseat;
     let player = hs ? 'w' : o.color;
-    const ch = new Chess();
+    const ch = new Chess(o.fen);
     const records = [];
     const back = o.battle ? showStory : o.tournament ? showTournament : showPlaySetup;
     const bv = boardStage({
-      title: hs ? '👥 Игра вдвоём' : `⚔ ${opp.name}`, back, mentor: o.opponent,
+      title: (hs ? '👥 Игра вдвоём' : `⚔ ${opp.name}`) + (o.fen ? ' · 🎲 960' : ''), back, mentor: o.opponent,
       under: `<div class="btnrow">
         <button class="btn ghost" id="g-hint">💡 Подсказка</button>
         <button class="btn ghost" id="g-undo">↶ Вернуть ход</button>
@@ -1575,6 +1586,10 @@
         <div class="pcard">
           <div class="big-lvl">${lvl}</div>
           <div><h2>${esc(S.name)}</h2><p class="rank">${rankOf(lvl)}</p><p class="muted">Всего опыта: ${S.xp} XP</p></div>
+        </div>
+        <div class="rating-cards">
+          <div class="rcard"><span>📈 Рейтинг в партиях</span><b>${Math.round(S.rating.game)}</b><small>${ratingTitle(S.rating.game)} · лучший ${Math.round(S.rating.best || S.rating.game)}</small>${sparkline(S.rating.gHist, 240, 50, '#5fe0b0')}</div>
+          <div class="rcard"><span>🧩 Рейтинг задач</span><b>${Math.round(S.rating.puzzle)}</b><small>${ratingTitle(S.rating.puzzle)}</small>${sparkline(S.rating.pHist, 240, 50, '#ffd36e')}</div>
         </div>
         <div class="stats">
           <div><b>${lessonsDone}/${lessonsAll}</b><span>уроков</span></div>
@@ -2110,6 +2125,138 @@
     };
   }
 
+  /* ---------- Рейтинг ---------- */
+  const LEVEL_ELO = { 0: 600, 1: 600, 2: 900, 3: 1200, 4: 1500 };
+  const PUZ_ELO = k => /mate1/.test(k) ? 800 : /mate2/.test(k) ? 1250 : /combo/.test(k) ? 1300 : /fork|tactics/.test(k) ? 1050 : /traps/.test(k) ? 1100 : /promo/.test(k) ? 1000 : 950;
+  S.rating = S.rating || { game: 600, puzzle: 800, gHist: [], pHist: [], games: 0, best: 600 };
+  function ratingTitle(r) {
+    return r < 700 ? '🥚 Новичок' : r < 900 ? '🐣 Ученик' : r < 1100 ? '⚔ Любитель' : r < 1300 ? '🥉 3-й разряд' : r < 1500 ? '🥈 2-й разряд' : r < 1700 ? '🥇 1-й разряд' : r < 1900 ? '🎖 Кандидат в мастера' : '👑 Мастер';
+  }
+  const elo = (r, opp, score, K) => r + K * (score - 1 / (1 + Math.pow(10, (opp - r) / 400)));
+  function pushHist(arr, v) { arr.push([today(), Math.round(v)]); if (arr.length > 60) arr.splice(0, arr.length - 60); }
+  hooks.push((t, d) => {
+    const R = S.rating;
+    if (t === 'game' && d) {
+      const before = R.game, K = R.games < 15 ? 40 : 24;
+      R.game = Math.max(100, elo(R.game, LEVEL_ELO[d.level] || 900, d.r === 'win' ? 1 : d.r === 'draw' ? .5 : 0, K));
+      R.games++; R.best = Math.max(R.best || 0, R.game); pushHist(R.gHist, R.game); save();
+      const diff = Math.round(R.game - before);
+      const tb = ratingTitle(before), ta = ratingTitle(R.game);
+      setTimeout(() => {
+        toast(`📈 Рейтинг: ${Math.round(R.game)} (${diff >= 0 ? '+' : ''}${diff})`, diff >= 0 ? 'xp' : '');
+        if (ta !== tb && R.game > before) { toast('🎖 Новое звание: ' + ta, 'ach'); mangaSplash('🎖'); }
+      }, 1400);
+      if (R.game >= 1000) unlock('rating1000');
+    }
+  });
+  function ratePuzzle(kind, ok) {
+    const R = S.rating, before = R.puzzle;
+    R.puzzle = Math.max(100, elo(R.puzzle, PUZ_ELO(kind || ''), ok ? 1 : 0, 16));
+    pushHist(R.pHist, R.puzzle); save();
+    return Math.round(R.puzzle - before);
+  }
+  function sparkline(hist, w, h, col) {
+    const v = hist.map(x => x[1]);
+    if (v.length < 2) return '<div class="muted spark-empty">Сыграй несколько партий — тут появится график</div>';
+    const mn = Math.min(...v) - 10, mx = Math.max(...v) + 10;
+    const pts = v.map((y, i) => `${(i / (v.length - 1) * w).toFixed(1)},${(h - (y - mn) / (mx - mn) * h).toFixed(1)}`).join(' ');
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+  }
+  function gen960() {
+    const r = Array(8).fill(null), free = () => r.map((x, i) => x ? -1 : i).filter(i => i >= 0), pick = a => a[Math.floor(Math.random() * a.length)];
+    r[pick([0, 2, 4, 6])] = 'b'; r[pick([1, 3, 5, 7])] = 'b';
+    r[pick(free())] = 'q'; r[pick(free())] = 'n'; r[pick(free())] = 'n';
+    const f = free(); r[f[0]] = 'r'; r[f[1]] = 'k'; r[f[2]] = 'r';
+    const row = r.join('');
+    return `${row}/pppppppp/8/8/8/8/PPPPPPPP/${row.toUpperCase()} w - - 0 1`;
+  }
+
+  /* ---------- Питомец-дракончик ---------- */
+  const PET_FOOD = { puzzle: 1, lesson: 3, opening: 2, endgame: 3, museum: 2, blitz_hit: 1, boss_hit: 1, tournament_game: 1 };
+  function petMood() {
+    const P = S.pet; if (!P) return 'ok';
+    if (P.lastFed === today()) return 'happy';
+    if (P.lastFed && dayNum(today()) - dayNum(P.lastFed) >= 2) return 'sad';
+    return 'ok';
+  }
+  const PET_LINES = {
+    happy: ['Ням! Ещё задачку? 🔥', 'Я расту! Смотри, какие крылья!', 'С тобой я стану древним драконом!', 'Р-р-р! Это был рык радости!'],
+    ok: ['Я проголодался... Реши задачу — это моя еда!', 'Покорми меня искрами знаний!', 'Сыграем партию? Победа — самое вкусное!'],
+    sad: ['Я скучал... Ты давно не приходил 🥺', 'Мне грустно без задач...', 'Реши хоть одну задачку, пожалуйста!']
+  };
+  function feedPet(n, why) {
+    const P = S.pet; if (!P || !n) return;
+    const before = Dragon.stageOf(P.food);
+    P.food += n; P.lastFed = today(); P.total = (P.total || 0) + n; save();
+    const after = Dragon.stageOf(P.food);
+    if (after > before) setTimeout(() => petEvolve(after), 1600);
+  }
+  hooks.push((t, d) => {
+    if (!S.pet) return;
+    if (t === 'game' && d) feedPet(d.r === 'win' ? 4 : d.r === 'draw' ? 2 : 1, 'партия');
+    else if (PET_FOOD[t]) feedPet(PET_FOOD[t], t);
+  });
+  function petEvolve(st) {
+    const P = S.pet, name = esc(P.name);
+    sound('level'); confetti(); mangaSplash('✨');
+    if (st === 1) unlock('pet_hatch');
+    if (st === 4) unlock('pet_max');
+    modal(`<div class="pet-evolve">${Dragon.render(P, { size: 220, mood: 'happy' })}</div><h2>${st === 1 ? '🥚 → 🐉 ' + name + ' вылупился!' : '✨ ' + name + ' эволюционировал!'}</h2>
+      <p>Теперь это <b>${Dragon.STAGES[st].name}</b>!</p>${st < 4 ? `<p class="muted">До следующей формы: ${Dragon.STAGES[st + 1].need - P.food} искр</p>` : '<p class="muted">Это высшая форма. Легенда Стены!</p>'}`,
+      [{ label: 'Ура! 🎉' }, { label: 'К дракончику', cls: 'ghost', onClick: showPet }]);
+  }
+  function petCard() {
+    const P = S.pet;
+    if (!P) return `<section class="pet-card new" id="pet-open"><div class="pet-mini egg">🥚</div><div><h3>Таинственное яйцо!</h3><p class="muted">Забери его — из него вылупится твой дракончик. Он растёт, когда ты учишься.</p></div><button class="btn primary">Забрать 🐉</button></section>`;
+    const st = Dragon.stageOf(P.food), nx = Dragon.STAGES[st + 1], mood = petMood();
+    const pct = nx ? Math.round((P.food - Dragon.STAGES[st].need) / (nx.need - Dragon.STAGES[st].need) * 100) : 100;
+    return `<section class="pet-card ${mood}" id="pet-open"><div class="pet-mini">${Dragon.render(P, { size: 96, mood })}</div>
+      <div class="pet-info"><h3>${esc(P.name)} <small>${Dragon.STAGES[st].name}</small></h3><div class="pet-say">${rnd(PET_LINES[mood])}</div>
+      <div class="op-progress"><i style="width:${pct}%"></i></div><small class="muted">${nx ? `Искры: ${P.food} / ${nx.need} до формы «${nx.name}»` : 'Высшая форма достигнута!'}</small></div></section>`;
+  }
+  function adoptPet() {
+    let elem = 'fire', petName = 'Искра';
+    modal(`<div class="op-big">🥚</div><h2>Выбери яйцо</h2><div class="egg-pick">${Object.entries(Dragon.ELEMS).map(([k, e]) => `<button class="egg-opt ${k === 'fire' ? 'sel' : ''}" data-e="${k}">${Dragon.render({ elem: k, food: 0 }, { size: 80 })}<small>${e.name}</small></button>`).join('')}</div>
+      <p><input id="pet-name" class="pet-name-inp" maxlength="16" placeholder="Имя дракончика" value="Искра"></p>`,
+      [{ label: 'Забрать яйцо! 🐉', onClick: () => {
+        const nm = (petName || 'Искра').trim().slice(0, 16) || 'Искра';
+        S.pet = { name: nm, elem, food: 0, lastFed: null, born: today(), total: 0 }; save(); sound('ach'); showPet();
+      } }]);
+    const inp = $('#pet-name'); if (inp) inp.oninput = () => { petName = inp.value; };
+    document.querySelectorAll('.egg-opt').forEach(b => b.onclick = () => { document.querySelectorAll('.egg-opt').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); elem = b.dataset.e; });
+  }
+  function showPet() {
+    if (!S.pet) return adoptPet();
+    const P = S.pet, st = Dragon.stageOf(P.food), nx = Dragon.STAGES[st + 1], mood = petMood();
+    const pct = nx ? Math.round((P.food - Dragon.STAGES[st].need) / (nx.need - Dragon.STAGES[st].need) * 100) : 100;
+    const days = dayNum(today()) - dayNum(P.born) + 1;
+    shell('🐉 ' + esc(P.name), showHome, `<div class="pet-page">
+      <div class="pet-stage ${Dragon.ELEMS[P.elem] ? P.elem : 'fire'}"><div class="pet-big" id="pet-big">${Dragon.render(P, { size: 300, mood })}</div><div class="pet-bubble" id="pet-bubble">${st === 0 ? 'Яйцо тихонько качается... Ему нужны искры знаний!' : rnd(PET_LINES[mood])}</div></div>
+      <div class="pet-side">
+        <h2>${esc(P.name)} <small>${Dragon.ELEMS[P.elem].name} · ${Dragon.STAGES[st].name}</small></h2>
+        <div class="op-progress big"><i style="width:${pct}%"></i></div>
+        <p>${nx ? `✨ Искры: <b>${P.food}</b> / ${nx.need} до формы «${nx.name}»` : '👑 Высшая форма! Твой дракон — легенда.'}</p>
+        <div class="pet-forms">${Dragon.STAGES.map((x, i) => `<span class="${i <= st ? 'got' : ''}">${i <= st ? '✓' : '🔒'} ${x.name}</span>`).join('')}</div>
+        <h3>Чем кормить дракончика</h3>
+        <div class="pet-food">
+          <button data-go="puz">🧩 Задача <b>+1</b></button><button data-go="game">⚔ Партия <b>+1…4</b></button><button data-go="story">📖 Урок <b>+3</b></button>
+          <button data-go="op">📖 Дебют <b>+2</b></button><button data-go="eg">♔ Эндшпиль <b>+3</b></button><button data-go="mus">🏛 Исправить ошибку <b>+2</b></button>
+        </div>
+        <p class="muted">С тобой уже ${days} ${days === 1 ? 'день' : days < 5 ? 'дня' : 'дней'} · всего искр: ${P.total || 0}. Если долго не заниматься, дракончик загрустит.</p>
+        <div class="btnrow"><button class="btn ghost small" id="pet-rename">✏️ Переименовать</button></div>
+      </div></div>`);
+    const go = { puz: showPuzzleSets, game: showPlaySetup, story: showStory, op: showOpenings, eg: showEndgames, mus: showMuseum };
+    app.querySelectorAll('.pet-food button').forEach(b => b.onclick = () => go[b.dataset.go]());
+    $('#pet-rename').onclick = () => { const n = prompt('Новое имя дракончика:', P.name); if (n && n.trim()) { P.name = n.trim().slice(0, 16); save(); showPet(); } };
+    $('#pet-big').onclick = (e) => {
+      const el = $('#pet-big'); el.classList.remove('poke'); void el.offsetWidth; el.classList.add('poke');
+      const r = el.getBoundingClientRect();
+      for (let i = 0; i < 5; i++) { const h = document.createElement('i'); h.className = 'pet-heart'; h.textContent = st === 0 ? '✨' : rnd(['💖', '✨', '🔥', '💜']); h.style.left = (e.clientX - 10 + (Math.random() - .5) * 60) + 'px'; h.style.top = (e.clientY - 10) + 'px'; document.body.appendChild(h); setTimeout(() => h.remove(), 1200); }
+      sound(st === 0 ? 'star' : 'good');
+      $('#pet-bubble').textContent = st === 0 ? 'Тук-тук... кто-то шевелится внутри!' : rnd(PET_LINES[petMood() === 'sad' ? 'sad' : 'happy']);
+    };
+  }
+
   /* ---------- 10. Журнал занятий (для отчёта родителям) ---------- */
   S.log = S.log || {};
   S.themes = S.themes || {};
@@ -2125,6 +2272,8 @@
   }
   function trackPuzzle(kind, ok) {
     const L = dayLog(); L.puz++; if (ok) L.puzOk++;
+    const pd = ratePuzzle(kind, ok);
+    if (pd) setTimeout(() => toast(`🧩 Рейтинг задач: ${Math.round(S.rating.puzzle)} (${pd > 0 ? '+' : ''}${pd})`, pd > 0 ? 'xp' : ''), 700);
     const th = THEME_OF(kind || '');
     const r = S.themes[th] = S.themes[th] || [0, 0];
     r[1]++; if (ok) r[0]++;
@@ -2355,7 +2504,7 @@
   function reportText(R) {
     const lvl = levelOf(S.xp);
     return `Шахматная Стена — отчёт за неделю (${esc(S.name)})\n` +
-      `Уровень ${lvl} (${rankOf(lvl)}). Дней с занятиями: ${R.w.active}/7, время: ${R.w.min} мин.\n` +
+      `Рейтинг в партиях ${Math.round(S.rating.game)}, рейтинг задач ${Math.round(S.rating.puzzle)}. Уровень ${lvl} (${rankOf(lvl)}). Дней с занятиями: ${R.w.active}/7, время: ${R.w.min} мин.\n` +
       `Задачи: ${R.w.puz} (без ошибок ${R.w.puz ? Math.round(R.w.puzOk / R.w.puz * 100) : 0}%). Партии: ${R.w.games} (победы ${R.w.wins}, ничьи ${R.w.draws}, поражения ${R.w.losses}).\n` +
       `Уроки: ${R.w.lessons}, дебюты: ${R.w.openings}, эндшпили: ${R.w.endgames}, исправлено ошибок: ${S.museumFixed}.\n` +
       (R.strong.length ? `Сильные темы: ${R.strong.slice(0, 3).map(x => x.t + ' ' + x.p + '%').join(', ')}.\n` : '') +
@@ -2374,6 +2523,8 @@
         <div class="rp-bars">${R.days.map(d => `<div class="rp-day"><span class="rp-val">${d.min || ''}</span><i style="height:${Math.round(d.min / maxMin * 100)}%"></i><small>${d.label}</small></div>`).join('')}</div>
         <p class="muted">Всего за неделю: <b>${R.w.min} мин</b> ${delta(R.w.min, R.pw.min)} · дней с занятиями: <b>${R.w.active}/7</b></p></div>
       <div class="stats rp-stats">
+        <div><b>${Math.round(S.rating.game)}</b><span>рейтинг в партиях</span></div>
+        <div><b>${Math.round(S.rating.puzzle)}</b><span>рейтинг задач</span></div>
         <div><b>${lvl}</b><span>уровень · ${rankOf(lvl)}</span></div>
         <div><b>${R.w.puz}</b><span>задач ${delta(R.w.puz, R.pw.puz)}</span></div>
         <div><b>${R.w.puz ? Math.round(R.w.puzOk / R.w.puz * 100) : 0}%</b><span>без ошибок</span></div>
@@ -2430,7 +2581,7 @@
   const setRoute = r => { try { localStorage.setItem(ROUTE_KEY, JSON.stringify(r)); } catch (e) { /* ignore */ } };
   const getRoute = () => { try { return JSON.parse(localStorage.getItem(ROUTE_KEY) || 'null'); } catch (e) { return null; } };
   const TRACK_OF = { home: 'calm', story: 'calm', puzzles: 'calm', openings: 'calm', play: 'calm', profile: 'calm', museum: 'focus', endgames: 'calm', parents: 'calm',
-    famous: 'calm', blitz: 'battle', bosses: 'boss', tournament: 'boss', custom: 'calm', shop: 'calm', puzzle: 'focus', opening: 'focus', endgame: 'focus',
+    famous: 'calm', blitz: 'battle', bosses: 'boss', tournament: 'boss', custom: 'calm', pet: 'calm', shop: 'calm', puzzle: 'focus', opening: 'focus', endgame: 'focus',
     famousgame: 'focus', game: 'battle', bossfight: 'boss', blitzrun: 'battle', puzzleset: 'focus' };
   const trackFor = (name, args) => name === 'node' ? (args[1] && args[1].type === 'battle' ? 'battle' : 'focus') : TRACK_OF[name];
   const screenWrap = (name, fn, mk) => function () {
@@ -2443,7 +2594,7 @@
   showOpenings = screenWrap('openings', showOpenings); showPlaySetup = screenWrap('play', showPlaySetup); showProfile = screenWrap('profile', showProfile);
   showMuseum = screenWrap('museum', showMuseum); showEndgames = screenWrap('endgames', showEndgames); showParents = screenWrap('parents', showParents);
   showFamous = screenWrap('famous', showFamous); showBlitzMenu = screenWrap('blitz', showBlitzMenu); showBosses = screenWrap('bosses', showBosses);
-  showTournament = screenWrap('tournament', showTournament); showCustomize = screenWrap('custom', showCustomize);
+  showTournament = screenWrap('tournament', showTournament); showCustomize = screenWrap('custom', showCustomize); showPet = screenWrap('pet', showPet);
   showShop = screenWrap('shop', showShop, tab => ({ s: 'shop', tab: typeof tab === 'string' ? tab : null }));
   openNode = screenWrap('node', openNode, (c, n) => ({ s: 'node', c: c.id, n: n.id }));
   playPuzzle = screenWrap('puzzle', playPuzzle, (set, idx, opts) => opts && opts.campaign ? null : { s: 'puzzle', set, idx });
@@ -2454,7 +2605,7 @@
   startBlitz = screenWrap('blitzrun', startBlitz, () => null);
   showPuzzleSet = screenWrap('puzzleset', showPuzzleSet, () => null);
   startGameNow = screenWrap('game', startGameNow, o => o.tournament ? { s: 'tournament' } : { s: 'game', moves: o.resume || [],
-    o: { opponent: o.opponent, level: o.level, color: o.color, hotseat: !!o.hotseat, battle: o.battle ? { c: o.battle.chapter.id, n: o.battle.node.id } : null } });
+    o: { opponent: o.opponent, level: o.level, color: o.color, hotseat: !!o.hotseat, fen: o.fen || null, battle: o.battle ? { c: o.battle.chapter.id, n: o.battle.node.id } : null } });
   function saveGameProgress() {
     const g = window.__curGame, r = getRoute();
     if (!g || !r || r.s !== 'game' || !window.__bv || window.__bv.chess !== g.ch) return;
@@ -2483,6 +2634,7 @@
         case 'bosses': showBosses(); return true;
         case 'tournament': showTournament(); return true;
         case 'custom': showCustomize(); return true;
+        case 'pet': if (!S.pet) return false; showPet(); return true;
         case 'shop': showShop(r.tab || undefined); return true;
         case 'node': { const c = chap(r.c), n = c && c.nodes.find(x => x.id === r.n); if (!n) return false; openNode(c, n); return true; }
         case 'puzzle': if (!PUZZLE_SETS[r.set] || !PUZZLE_SETS[r.set].puzzles[r.idx]) return false; playPuzzle(r.set, r.idx, {}); return true;
@@ -2493,6 +2645,7 @@
           const o = Object.assign({}, r.o);
           if (o.battle) { const c = chap(o.battle.c), n = c && c.nodes.find(x => x.id === o.battle.n); if (!n) return false; o.battle = { chapter: c, node: n }; } else delete o.battle;
           if (!o.hotseat) delete o.hotseat;
+          if (!o.fen) delete o.fen;
           o.resume = r.moves || [];
           startGameNow(o); return true;
         }
@@ -2506,5 +2659,5 @@
   apply3d();
   petals();
   if (!restoreRoute()) showHome();
-  window.__skyboard = { getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
+  window.__skyboard = { showPet, gen960, feedPet, getRoute, voiceParse, startTour, state: () => S, showLesson, playPuzzle, startGame, showStory, playOpening, showOpenings, showMuseum, playMuseum, showEndgames, playEndgame, ENDGAMES, showParents, museumAdd };
 })();
