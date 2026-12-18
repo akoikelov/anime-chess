@@ -353,8 +353,8 @@
     if (c.width !== Math.round(w * R.getPixelRatio()) || c.height !== Math.round(h * R.getPixelRatio())) R.setSize(w, h, false);
     camera.aspect = w / h;
     // камера: доска целиком влезает по ширине
-    const dist = Math.max(15.5, 19.4 / camera.aspect);
-    camera.position.set(0, dist * .56, dist * .83);
+    const dist = Math.max(12.6, (camera.aspect < 1.1 ? 16 : 16.8) / camera.aspect);
+    const up = camera.aspect < 1.1 ? .72 : .6; camera.position.set(0, dist * up, dist * Math.sqrt(1 - up * up) + .4);
     camera.lookAt(0, .35, .55);
     camera.updateProjectionMatrix();
   }
@@ -652,6 +652,7 @@
   Board3D.sync = sync;
   Board3D._debug = () => ({ cam: camera && camera.position.toArray(), bg: !!scene.background });
   Board3D._bv = () => bvRef;
+  Board3D._settle = () => { intro = 0; };
   Board3D._shot = (x, y, z, lx, ly, lz) => { camera.position.set(x, y, z); camera.lookAt(lx, ly, lz); R.render(scene, camera); return R.domElement.toDataURL(); };
   Board3D.flash = function (bv, sq, kind) {
     if (!Board3D.on || bv !== bvRef || !R) return false;
